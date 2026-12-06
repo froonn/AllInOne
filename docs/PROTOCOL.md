@@ -1,0 +1,146 @@
+# AllInOne Bridge Protocol (`v1`)
+
+> Единый сетевой контракт между Android-сервером (`android/feature/bridge`) и десктопными компаньонами (`gnome/`, будущий `macos/`).
+> Все клиенты используют одинаковый транспорт, авторизацию, спаривание и схемы JSON.
+
+---
+
+## 1. Транспорт, безопасность и TOFU Pinning
+
+- **Протокол:** HTTPS (TLS 1.3 / TLS 1.2 fallback при необходимости), порт по умолчанию **`8443`**, бинд `0.0.0.0:8443`.
+- **Сертификат сервера:** self-signed **ECDSA P-256 (`SHA256withECDSA`)**, генерируется на Galaxy S24 один раз и хранится в защищённом PKCS12 (ключ шифрования — в Android Keystore).
+- **Проверка подлинности (TOFU):** десктопный клиент **не доверяет** системному списку CA для этого соединения и не проверяет совпадение IP в SAN; вместо этого он сравнивает **SHA-256 отпечаток DER-кодированного сертификата** (64 hex-символа в нижнем регистре) с отпечатком, сохранённым при спаривании.
+- **Авторизация:** заголовок `Authorization: Bearer <token>` обязателен для всех `/api/*`, `/dav/*` и `/ws` (сравнение на сервере — constant-time).
+- **Политика доступа (переключается на S24):**
+  - `LAN_AND_WIREGUARD` — принимаются подключения с любых локальных интерфейсов (`wlan0`, `swlan0`, `rndis0`, `127.0.0.1` через `adb forward`) и WireGuard (`tun*`).
+  - `WIREGUARD_ONLY` — принимаются только подключения через loopback (`127.0.0.1` / `::1`, USB `adb forward`) или WireGuard-адрес телефона; локальные Wi-Fi запросы получают `403 Forbidden`.
+
+---
+
+## 2. Формат спаривания (QR-код / JSON)
+
+На экране «Мост и диск» на S24 генерируется QR-код (и копируемая JSON-строка):
+
+```json
+{
+  "v": 1,
+  "device": "Galaxy S24",
+  "port": 8443,
+  "wg_ip": "10.8.0.2",
+  "local_ips": ["192.168.1.42"],
+  "token": "<64-char hex bearer token>",
+  "cert_sha256": "<64-char lowercase hex sha256 of leaf X.509 DER>"
+}
+```
+
+- Поле `wg_ip` может быть `null`, если WireGuard на S24 не активен в момент спаривания (можно задать вручную позже).
+- При ротации токена или перегенерации сертификата на S24 все старые клиенты теряют доступ до повторного спаривания.
+
+---
+
+## 3. Автообнаружение и выбор маршрута
+
+### mDNS / Bonjour
+- Сервис: `_allinone._tcp.` на порту `8443` (регистрируется через Android `NsdManager`).
+- TXT-записи (не содержат секретов):
+  - `v=1`
+  - `device=Galaxy S24`
+  - `fp=<первые 16 hex-символов cert_sha256>` (быстрая фильтрация без раскрытия токена).
+
+### Приоритетный каскад на стороне ПК (`< 500 мс`)
+1. **USB (`adb forward tcp:18443 tcp:8443`)** → `https://127.0.0.1:18443/api/ping`.
+2. **Локальный Wi-Fi / Хотспот ПК / Хотспот или USB-модем S24:** параллельный `GET /api/ping` (таймаут `400 мс`) по кандидатам из Default Gateway, mDNS (`_allinone._tcp`) и `GET https://<wg_ip>:8443/api/endpoints`.
+3. **WireGuard VPS:** `https://<wg_ip>:8443`.
+
+---
+
+## 4. REST API (`/api/*`)
+
+Все ответы в кодировке UTF-8, `Content-Type: application/json`. Заголовок `Authorization: Bearer <token>` обязателен.
+
+### `GET /api/ping`
+Быстрая проверка доступности маршрута и валидности токена.
+
+```json
+{
+  "ok": true,
+  "v": 1,
+  "device": "Galaxy S24",
+  "server_time_ms": 1733500000000
+}
+```
+
+### `GET /api/endpoints`
+Список актуальных сетевых интерфейсов телефона (для автоматического перехода с WireGuard на прямой Wi-Fi / хотспот).
+
+```json
+{
+  "port": 8443,
+  "wg_ip": "10.8.0.2",
+  "local_ips": [
+    { "interface": "wlan0", "address": "192.168.1.42", "kind": "wifi" },
+    { "interface": "swlan0", "address": "10.42.0.1", "kind": "hotspot" }
+  ],
+  "webdav_enabled": true,
+  "access_policy": "LAN_AND_WIREGUARD"
+}
+```
+
+Значения `kind`: `"wifi"`, `"hotspot"`, `"usb_tether"`, `"wireguard"`, `"other"`.
+
+### `GET /api/status`
+Состояние устройства и моста.
+
+```json
+{
+  "device": "Galaxy S24",
+  "battery_percent": 84,
+  "is_charging": false,
+  "webdav_enabled": true,
+  "access_policy": "LAN_AND_WIREGUARD",
+  "connected_peers": 1,
+  "uptime_ms": 124500
+}
+```
+
+---
+
+## 5. Двусторонний канал реального времени (`WSS /ws`)
+
+Подключение: `wss://<host>:8443/ws` с заголовком `Authorization: Bearer <token>`.
+Опциональные заголовки клиента при подключении:
+- `X-AllInOne-Peer-Id`: стабильный ID клиента (например, `fedora-laptop`);
+- `X-AllInOne-Peer-Name`: отображаемое имя (например, `Fedora GNOME`);
+- `X-AllInOne-Platform`: `linux` | `macos` | `android`.
+
+### Формат сообщения (`WsEnvelope`)
+
+```json
+{
+  "v": 1,
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "type": "system.ping",
+  "source": "fedora",
+  "ts": 1733500000000,
+  "payload": {}
+}
+```
+
+### Системные типы событий (Этап 2)
+- `system.hello` (сервер → клиент сразу после подключения): `{ "device": "Galaxy S24", "v": 1, "peer_id": "..." }`
+- `system.ping` ↔ `system.pong`: проверка живости канала (keepalive `30 с`).
+
+### Зарезервированные префиксы для модулей 3–8
+- `share.*` — Модуль 3 (ссылки, файлы);
+- `clipboard.*` — Модуль 4 (общий буфер обмена);
+- `scan.*` — Модуль 5 (сканы документов);
+- `remote.*` — Модуль 6 (презентации, медиа, блокировка, «Найти телефон»);
+- `notify.*` / `dnd.*` — Модуль 7 (звонки, 2FA SMS, двусторонний DND);
+- `status.*` / `power.*` — Модуль 8 (телеметрия ноутбука, `asusctl` / `supergfxctl`).
+
+---
+
+## 6. Сетевой диск WebDAV (`/dav/*`) — подключается на Этапе 3
+
+- Поддержка методов: `OPTIONS`, `PROPFIND` (`Depth: 0/1`), `PROPPATCH`, `MKCOL`, `GET` (с `Range` / `206`), `HEAD`, потоковый `PUT`, `DELETE`, `MOVE`, `COPY`, `LOCK`, `UNLOCK`.
+- Виртуализация служебного мусора macOS (`.DS_Store`, `._*`) в памяти без записи на диск S24; `403` для `.Spotlight-V100`, `.Trashes`, `.fseventsd`.

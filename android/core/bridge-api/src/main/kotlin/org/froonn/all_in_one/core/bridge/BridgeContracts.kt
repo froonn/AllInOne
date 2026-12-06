@@ -1,9 +1,21 @@
 package org.froonn.all_in_one.core.bridge
 
+import io.ktor.server.routing.Route
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.JsonObject
+
+/**
+ * Extension point for feature modules that expose additional HTTP endpoints on the shared Ktor server.
+ */
+interface BridgeRouteContributor {
+    /** Routes protected by the shared Bearer token and access policy. */
+    fun registerAuthenticatedRoutes(route: Route) {}
+
+    /** Public routes that manage their own one-time token authentication (e.g. /share/{token}). */
+    fun registerPublicRoutes(route: Route) {}
+}
 
 /**
  * Extension point for feature modules that process messages arriving over the shared WSS /ws channel.

@@ -1,0 +1,55 @@
+<resources>
+    <string name="bridge_tile_label">Мост AllInOne</string>
+    <string name="bridge_tile_on">Активен · :%1$d</string>
+    <string name="bridge_tile_off">Выкл</string>
+
+    <string name="bridge_feature_title">Мост</string>
+    <string name="bridge_screen_title">Мост и диск</string>
+    <string name="bridge_qr_cd">Показать QR-код спаривания</string>
+    <string name="bridge_copy_cd">Копировать</string>
+    <string name="bridge_refresh_net_cd">Обновить сетевые адреса</string>
+    <string name="bridge_toggle_cd">Переключить сервер моста</string>
+
+    <string name="bridge_status_running">Работает</string>
+    <string name="bridge_status_stopped">Выкл</string>
+    <string name="bridge_card_title">Сетевой мост</string>
+    <string name="bridge_card_subtitle_on">Порт %1$d · TLS 1.3 · клиентов: %2$d</string>
+    <string name="bridge_card_subtitle_off">Порт %1$d · TLS 1.3 · сервер остановлен</string>
+
+    <string name="bridge_section_addresses">Сетевые адреса</string>
+    <string name="bridge_no_local_ip">Нет активного Wi-Fi или хотспота</string>
+    <string name="bridge_iface_wifi">Wi-Fi (%1$s)</string>
+    <string name="bridge_iface_hotspot">Хотспот (%1$s)</string>
+    <string name="bridge_iface_usb">USB-модем (%1$s)</string>
+    <string name="bridge_iface_wg">WireGuard</string>
+    <string name="bridge_iface_other">Интерфейс (%1$s)</string>
+    <string name="bridge_mdns_label">mDNS обнаружение</string>
+    <string name="bridge_wg_ip_not_detected">Не обнаружен</string>
+    <string name="bridge_wg_manual_hint">WireGuard IP вручную (опционально)</string>
+
+    <string name="bridge_section_peers">Подключённые устройства</string>
+    <string name="bridge_no_peers">Ожидание подключения ПК по USB, Wi-Fi или WireGuard</string>
+
+    <string name="bridge_section_security">Безопасность и спаривание</string>
+    <string name="bridge_policy_label">Режим доступа</string>
+    <string name="bridge_policy_lan_wg">LAN + WireGuard</string>
+    <string name="bridge_policy_wg_only">Только WireGuard</string>
+    <string name="bridge_pair_pc_title">Спаривание ПК (QR-код)</string>
+    <string name="bridge_pair_pc_subtitle">QR и JSON с токеном и SHA-256 отпечатком</string>
+    <string name="bridge_fingerprint_title">Отпечаток TLS-сертификата</string>
+
+    <string name="bridge_qr_sheet_title">Подключить ПК</string>
+    <string name="bridge_qr_sheet_hint">Отсканируйте QR или скопируйте JSON в клиент Fedora GNOME / macOS. Храните токен в секрете.</string>
+    <string name="bridge_qr_copy_json">Копировать JSON</string>
+    <string name="bridge_qr_rotate_token">Обновить токен</string>
+    <string name="bridge_qr_regen_cert">Новый TLS-ключ</string>
+    <string name="bridge_copied_snackbar">Скопировано в буфер обмена</string>
+    <string name="bridge_token_rotated_snackbar">Токен доступа обновлён</string>
+    <string name="bridge_cert_regenerated_snackbar">TLS-сертификат перегенерирован</string>
+
+    <string name="bridge_notif_channel_name">Сервер моста</string>
+    <string name="bridge_notif_channel_desc">Постоянный статус работы HTTPS/WebSocket-сервера AllInOne</string>
+    <string name="bridge_notif_title">Мост AllInOne активен</string>
+    <string name="bridge_notif_text">TLS 1.3 на порту %1$d · подключено: %2$d</string>
+    <string name="bridge_notif_stop">Остановить</string>
+</resources>

@@ -1,0 +1,55 @@
+<resources>
+    <string name="bridge_tile_label">AllInOne Bridge</string>
+    <string name="bridge_tile_on">Active · :%1$d</string>
+    <string name="bridge_tile_off">Off</string>
+
+    <string name="bridge_feature_title">Bridge</string>
+    <string name="bridge_screen_title">Bridge &amp; drive</string>
+    <string name="bridge_qr_cd">Show pairing QR code</string>
+    <string name="bridge_copy_cd">Copy</string>
+    <string name="bridge_refresh_net_cd">Refresh network addresses</string>
+    <string name="bridge_toggle_cd">Toggle bridge server</string>
+
+    <string name="bridge_status_running">Running</string>
+    <string name="bridge_status_stopped">Off</string>
+    <string name="bridge_card_title">Network bridge</string>
+    <string name="bridge_card_subtitle_on">Port %1$d · TLS 1.3 · %2$d peer(s)</string>
+    <string name="bridge_card_subtitle_off">Port %1$d · TLS 1.3 · Server stopped</string>
+
+    <string name="bridge_section_addresses">Network addresses</string>
+    <string name="bridge_no_local_ip">No active Wi-Fi or hotspot IP</string>
+    <string name="bridge_iface_wifi">Wi-Fi (%1$s)</string>
+    <string name="bridge_iface_hotspot">Hotspot (%1$s)</string>
+    <string name="bridge_iface_usb">USB tether (%1$s)</string>
+    <string name="bridge_iface_wg">WireGuard</string>
+    <string name="bridge_iface_other">Interface (%1$s)</string>
+    <string name="bridge_mdns_label">mDNS discovery</string>
+    <string name="bridge_wg_ip_not_detected">Not detected</string>
+    <string name="bridge_wg_manual_hint">Manual WireGuard IP (optional)</string>
+
+    <string name="bridge_section_peers">Connected companions</string>
+    <string name="bridge_no_peers">Waiting for PC connection over USB, Wi-Fi, or WireGuard</string>
+
+    <string name="bridge_section_security">Security &amp; pairing</string>
+    <string name="bridge_policy_label">Access policy</string>
+    <string name="bridge_policy_lan_wg">LAN + WireGuard</string>
+    <string name="bridge_policy_wg_only">WireGuard only</string>
+    <string name="bridge_pair_pc_title">Pair PC (QR code)</string>
+    <string name="bridge_pair_pc_subtitle">QR &amp; JSON with token and SHA-256 pin</string>
+    <string name="bridge_fingerprint_title">TLS certificate fingerprint</string>
+
+    <string name="bridge_qr_sheet_title">Pair desktop companion</string>
+    <string name="bridge_qr_sheet_hint">Scan or copy JSON into Fedora GNOME or macOS companion. Keep token private.</string>
+    <string name="bridge_qr_copy_json">Copy JSON</string>
+    <string name="bridge_qr_rotate_token">Rotate token</string>
+    <string name="bridge_qr_regen_cert">New TLS cert</string>
+    <string name="bridge_copied_snackbar">Copied to clipboard</string>
+    <string name="bridge_token_rotated_snackbar">Bearer token rotated</string>
+    <string name="bridge_cert_regenerated_snackbar">TLS certificate regenerated</string>
+
+    <string name="bridge_notif_channel_name">Bridge server</string>
+    <string name="bridge_notif_channel_desc">Persistent status while the AllInOne HTTPS/WebSocket bridge is running</string>
+    <string name="bridge_notif_title">AllInOne Bridge active</string>
+    <string name="bridge_notif_text">TLS 1.3 on port %1$d · %2$d connected</string>
+    <string name="bridge_notif_stop">Stop</string>
+</resources>

@@ -442,11 +442,11 @@ sequenceDiagram
 - **DoD:** реальная карта проверяется на S24, кэш работает в авиарежиме, виджет обновляется с рабочего стола, unit-тесты парсера и ViewModel зелёные.
 
 ### Этап 2 — Ядро Моста (`:core:bridge-api` + `:feature:bridge`: TLS, API, WS, Service) *(~2–3 вечера)*
-- [ ] Зафиксировать формальный контракт в `docs/PROTOCOL.md` (схемы `/api/ping`, `/api/endpoints`, `/api/status`, `WsEnvelope`, JSON QR-спаривания) для синхронной работы с `gnome/` и будущим `macos/`.
-- [ ] Реализовать `TlsIdentityManager`: генерация ECDSA P-256 сертификата (BouncyCastle), хранение в защищённом PKCS12 (ключ в Android Keystore), расчёт `cert_sha256`, генерация/ротация Bearer-токена.
-- [ ] Поднять встроенный сервер `Ktor CIO` на `0.0.0.0:8443` с TLS 1.3, Bearer-аутентификацией и политикой доступа («LAN + WireGuard» vs «Только WireGuard»).
-- [ ] Реализовать базовые эндпоинты `/api/ping`, `/api/endpoints` (перебор `NetworkInterface`: `wlan0`, `swlan0`/`ap0`, `rndis0`, `tun*`), `/api/status` (заряд, зарядка, WebDAV) и `WSS /ws` с `WsDispatcher` поверх `Set<BridgeWsHandler>`.
-- [ ] Реализовать `BridgeForegroundService` (`dataSync`), `NsdManager` (`_allinone._tcp`), `BridgeTileService` (Quick Settings Tile в шторке S24), `BridgeScreen` и `ModalBottomSheet` с QR-кодом спаривания.
+- [x] Зафиксировать формальный контракт в [PROTOCOL.md](./PROTOCOL.md) (схемы `/api/ping`, `/api/endpoints`, `/api/status`, `WsEnvelope`, JSON QR-спаривания) для синхронной работы с `gnome/` и будущим `macos/`.
+- [x] Реализовать `TlsIdentityManager`: генерация ECDSA P-256 сертификата (BouncyCastle), хранение в защищённом PKCS12 (ключ в Android Keystore), расчёт `cert_sha256`, генерация/ротация Bearer-токена.
+- [x] Поднять встроенный сервер `Ktor Netty` на `0.0.0.0:8443` с TLS 1.3 *(выбран Netty, т.к. Ktor CIO не поддерживает `sslConnector`)*, Bearer-аутентификацией и политикой доступа («LAN + WireGuard» vs «Только WireGuard»).
+- [x] Реализовать базовые эндпоинты `/api/ping`, `/api/endpoints` (перебор `NetworkInterface`: `wlan0`, `swlan0`/`ap0`, `rndis0`, `tun*`), `/api/status` (заряд, зарядка, WebDAV) и `WSS /ws` с `WsDispatcher` поверх `Set<BridgeWsHandler>`.
+- [x] Реализовать `BridgeForegroundService` (`dataSync`), `NsdManager` (`_allinone._tcp`), `BridgeTileService` (Quick Settings Tile в шторке S24), `BridgeScreen` и `ModalBottomSheet` с QR-кодом спаривания.
 - **DoD:** сервер запускается с хаба и из шторки One UI; `curl --cacert/--pinnedpubkey` и `websocat` с Fedora успешно проходят `/api/ping`, `/api/endpoints` и `/ws` по Wi-Fi, хотспоту, USB (`adb forward`) и WireGuard.
 
 ### Этап 3 — Сетевой диск WebDAV (`:feature:bridge`) *(~2–3 вечера)*

@@ -10,5 +10,6 @@
 - `docs/` — общая документация и планы развития:
   - [docs/PLAN.md](./docs/PLAN.md) — общий план экосистемы, этапы и список модулей;
   - [docs/ANDROID_PLAN.md](./docs/ANDROID_PLAN.md) — детальная архитектура, масштабирование, дизайн-система и план реализации Android;
+  - [docs/PROTOCOL.md](./docs/PROTOCOL.md) — формальный контракт протокола (`/api/*`, `WSS /ws`, `/dav/*`, QR-спаривание, TLS pinning);
   - [docs/INTEGRATION_GNOME.md](./docs/INTEGRATION_GNOME.md) — план интеграции с Fedora / GNOME;
   - [docs/INTEGRATION_MACOS.md](./docs/INTEGRATION_MACOS.md) — план интеграции с macOS.

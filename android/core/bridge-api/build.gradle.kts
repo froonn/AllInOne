@@ -18,6 +18,7 @@ kotlin {
 
 dependencies {
     api(project(":core:model"))
+    api(libs.ktor.server.core)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
