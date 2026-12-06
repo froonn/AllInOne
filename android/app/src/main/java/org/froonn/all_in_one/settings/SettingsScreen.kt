@@ -107,7 +107,7 @@ fun SettingsScreen(
                     SectionDivider()
                     SettingsActionRow(
                         title = stringResource(R.string.settings_section_language),
-                        valueText = currentLanguageDisplayName(state.currentLanguage),
+                        subtitle = currentLanguageDisplayName(state.currentLanguage),
                         icon = Icons.Rounded.Language,
                         onClick = onOpenLanguagePicker,
                     )
