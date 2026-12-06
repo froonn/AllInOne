@@ -45,7 +45,7 @@ fun HubScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     AllInOneScaffold(
-        title = stringResource(R.string.app_name),
+        title = null,
         actions = {
             IconButton(onClick = onOpenSettings) {
                 Icon(
