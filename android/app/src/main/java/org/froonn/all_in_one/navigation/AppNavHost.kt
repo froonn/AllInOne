@@ -1,6 +1,10 @@
 package org.froonn.all_in_one.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -8,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.serialization.Serializable
 import org.froonn.all_in_one.core.model.FeatureId
 import org.froonn.all_in_one.core.ui.plugin.FeaturePlugin
+import org.froonn.all_in_one.core.ui.theme.AppMotion
 import org.froonn.all_in_one.hub.HubScreen
 import org.froonn.all_in_one.hub.HubViewModel
 import org.froonn.all_in_one.settings.SettingsScreen
@@ -33,6 +38,13 @@ fun AppNavHost(
     NavHost(
         navController = navController,
         startDestination = HubRoute,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        enterTransition = { AppMotion.navEnter() },
+        exitTransition = { AppMotion.navExit() },
+        popEnterTransition = { AppMotion.navPopEnter() },
+        popExitTransition = { AppMotion.navPopExit() },
     ) {
         composable<HubRoute> {
             val viewModel: HubViewModel = koinViewModel()

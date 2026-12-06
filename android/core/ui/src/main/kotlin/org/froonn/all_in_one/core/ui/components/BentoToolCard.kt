@@ -38,6 +38,7 @@ import org.froonn.all_in_one.core.model.HubCardSummary
 import org.froonn.all_in_one.core.model.QuickActionKind
 import org.froonn.all_in_one.core.model.StatusTone
 import org.froonn.all_in_one.core.ui.theme.AllInOneThemeTokens
+import org.froonn.all_in_one.core.ui.theme.AppMotion
 import org.froonn.all_in_one.core.ui.theme.tabular
 
 @Composable
@@ -130,12 +131,22 @@ fun BentoToolCard(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            AnimatedContent(
-                targetState = summary.headline,
-                label = "tool_headline",
-            ) { headline ->
+            if (AppMotion.ENABLE_TRANSITIONS) {
+                AnimatedContent(
+                    targetState = summary.headline,
+                    label = "tool_headline",
+                ) { headline ->
+                    Text(
+                        text = headline,
+                        style = MaterialTheme.typography.titleLarge.tabular(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
                 Text(
-                    text = headline,
+                    text = summary.headline,
                     style = MaterialTheme.typography.titleLarge.tabular(),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
