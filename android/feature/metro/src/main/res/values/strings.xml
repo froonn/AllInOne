@@ -15,6 +15,8 @@
     <string name="metro_status_unchecked">Not checked</string>
     <string name="metro_status_not_found">Not found</string>
     <string name="metro_status_low_trips">Low trips</string>
+    <string name="metro_status_expiring_soon">Expiring soon</string>
+    <string name="metro_status_expired">Expired</string>
     <string name="metro_status_active">Up to date</string>
     <string name="metro_headline_no_data">No data</string>
     <string name="metro_headline_not_found">Card not found</string>
@@ -36,10 +38,12 @@
     <string name="metro_section_background">Background &amp; alerts</string>
     <string name="metro_api_language_label">metropoliten.by response language</string>
     <string name="metro_auto_refresh_label">Background auto-refresh</string>
-    <string name="metro_low_threshold_label">Remind when remaining</string>
+    <string name="metro_low_threshold_label">Remind when trips left</string>
+    <string name="metro_low_days_label">Remind before expiry</string>
     <string name="metro_option_off">Off</string>
     <string name="metro_option_hours">%1$d h</string>
     <string name="metro_option_lte">≤ %1$d</string>
+    <string name="metro_option_days_lte">≤ %1$d d</string>
 
     <string name="metro_empty_title">Add Minsk Metro card</string>
     <string name="metro_empty_body">Enter the 16 digits from your card — remaining trips and expiry are cached offline for use inside the metro.</string>
@@ -59,9 +63,17 @@
     <string name="metro_notif_channel_desc">Reminders when few trips remain on your Minsk Metro card</string>
     <string name="metro_notif_title">Metro pass “%1$s”</string>
     <string name="metro_notif_body">Remaining: %1$s%2$s</string>
+    <string name="metro_notif_expiring_today">Expires today (%1$s)</string>
+    <string name="metro_notif_expiring_days">Expires in %1$s (until %2$s)</string>
+    <string name="metro_notif_expired">Pass expired (%1$s)</string>
 
     <plurals name="metro_trips_count">
         <item quantity="one">%d trip</item>
         <item quantity="other">%d trips</item>
+    </plurals>
+
+    <plurals name="metro_days_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
     </plurals>
 </resources>

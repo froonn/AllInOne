@@ -141,5 +141,9 @@ private class FakeMetroRepository : MetroRepository {
         mutableState.value = mutableState.value.copy(lowTripsThreshold = threshold)
     }
 
+    override suspend fun setLowDaysThreshold(days: Int) {
+        mutableState.value = mutableState.value.copy(lowDaysThreshold = days)
+    }
+
     override suspend fun markNotified(cardId: String, token: String) = Unit
 }

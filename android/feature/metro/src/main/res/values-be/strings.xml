@@ -15,6 +15,8 @@
     <string name="metro_status_unchecked">Не правяралася</string>
     <string name="metro_status_not_found">Не знойдзена</string>
     <string name="metro_status_low_trips">Мала паездак</string>
+    <string name="metro_status_expiring_soon">Хутка скончыцца</string>
+    <string name="metro_status_expired">Скончыўся</string>
     <string name="metro_status_active">Актуальна</string>
     <string name="metro_headline_no_data">Няма даных</string>
     <string name="metro_headline_not_found">Карта не знойдзена</string>
@@ -36,10 +38,12 @@
     <string name="metro_section_background">Фон і апавяшчэнні</string>
     <string name="metro_api_language_label">Мова адказу metropoliten.by</string>
     <string name="metro_auto_refresh_label">Фонавае аўтаабнаўленне</string>
-    <string name="metro_low_threshold_label">Напамінаць пры астатку</string>
+    <string name="metro_low_threshold_label">Напамінаць пры астатку паездак</string>
+    <string name="metro_low_days_label">Напамінаць да заканчэння тэрміну</string>
     <string name="metro_option_off">Выкл</string>
     <string name="metro_option_hours">%1$d гадз</string>
     <string name="metro_option_lte">≤ %1$d</string>
+    <string name="metro_option_days_lte">≤ %1$d дн</string>
 
     <string name="metro_empty_title">Дадайце праязны Мінскага метро</string>
     <string name="metro_empty_body">Увядзіце 16 лічбаў з карты — астатак паездак і тэрмін дзеяння захоўваюцца ў афлайн-кэш і даступныя прама ў метро без сеткі.</string>
@@ -59,11 +63,21 @@
     <string name="metro_notif_channel_desc">Напаміны пра малы астатак паездак на карце Мінскага метрапалітэна</string>
     <string name="metro_notif_title">Праязны «%1$s»</string>
     <string name="metro_notif_body">Засталося %1$s%2$s</string>
+    <string name="metro_notif_expiring_today">Заканчваецца сёння (%1$s)</string>
+    <string name="metro_notif_expiring_days">Заканчваецца праз %1$s (да %2$s)</string>
+    <string name="metro_notif_expired">Тэрмін дзеяння скончыўся (%1$s)</string>
 
     <plurals name="metro_trips_count">
         <item quantity="one">%d паездка</item>
         <item quantity="few">%d паездкі</item>
         <item quantity="many">%d паездак</item>
         <item quantity="other">%d паездак</item>
+    </plurals>
+
+    <plurals name="metro_days_count">
+        <item quantity="one">%d дзень</item>
+        <item quantity="few">%d дні</item>
+        <item quantity="many">%d дзён</item>
+        <item quantity="other">%d дзён</item>
     </plurals>
 </resources>

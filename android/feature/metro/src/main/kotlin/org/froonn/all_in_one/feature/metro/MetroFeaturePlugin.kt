@@ -27,6 +27,8 @@ import org.froonn.all_in_one.core.model.StatusTone
 import org.froonn.all_in_one.core.model.UiText
 import org.froonn.all_in_one.core.ui.plugin.FeaturePlugin
 import org.froonn.all_in_one.feature.metro.data.MetroRepository
+import org.froonn.all_in_one.feature.metro.model.MetroCardAlert
+import org.froonn.all_in_one.feature.metro.model.MetroExpiryCalculator
 import org.froonn.all_in_one.feature.metro.model.MetroStorageState
 import org.froonn.all_in_one.feature.metro.ui.MetroScreen
 import org.froonn.all_in_one.feature.metro.ui.MetroTimeFormatter
@@ -129,13 +131,19 @@ private fun MetroStorageState.toHubSummary(isBusy: Boolean): HubCardSummary {
         )
     }
 
+    val alert = MetroExpiryCalculator.evaluateAlert(
+        cache = cache,
+        lowTripsThreshold = lowTripsThreshold,
+        lowDaysThreshold = lowDaysThreshold,
+    )
+    val tone = when (alert) {
+        is MetroCardAlert.Expired -> StatusTone.ERROR
+        is MetroCardAlert.LowTrips, is MetroCardAlert.ExpiringSoon -> StatusTone.WARNING
+        MetroCardAlert.None -> StatusTone.ACTIVE
+    }
+
     val trips = cache.remainingTrips
     return if (trips != null) {
-        val tone = if (lowTripsThreshold > 0 && trips <= lowTripsThreshold) {
-            StatusTone.WARNING
-        } else {
-            StatusTone.ACTIVE
-        }
         val subtitleParts = buildList {
             cache.validUntil?.let { add(UiText.Res(R.string.metro_valid_until_short, listOf(it))) }
             add(UiText.Plain(time))
@@ -151,7 +159,7 @@ private fun MetroStorageState.toHubSummary(isBusy: Boolean): HubCardSummary {
             headline = cache.validUntil?.let { UiText.Res(R.string.metro_valid_until_short, listOf(it)) }
                 ?: UiText.Res(R.string.metro_headline_active),
             subtitle = UiText.Res(R.string.metro_updated_short, listOf(time)),
-            status = StatusTone.ACTIVE,
+            status = tone,
             quickAction = quickAction,
         )
     }

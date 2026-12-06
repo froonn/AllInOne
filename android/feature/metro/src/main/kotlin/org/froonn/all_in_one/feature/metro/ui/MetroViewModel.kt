@@ -27,6 +27,7 @@ data class MetroUiState(
     val language: MetroLanguage = MetroLanguage.RU,
     val autoRefreshIntervalHours: Int = 6,
     val lowTripsThreshold: Int = 3,
+    val lowDaysThreshold: Int = 3,
     val refreshingCardIds: Set<String> = emptySet(),
     val errorBanner: String? = null,
     val editor: CardEditorState? = null,
@@ -50,6 +51,7 @@ class MetroViewModel(
             language = storage.language,
             autoRefreshIntervalHours = storage.autoRefreshIntervalHours,
             lowTripsThreshold = storage.lowTripsThreshold,
+            lowDaysThreshold = storage.lowDaysThreshold,
             refreshingCardIds = transient.refreshingCardIds,
             errorBanner = transient.errorBanner,
             editor = transient.editor,
@@ -162,6 +164,12 @@ class MetroViewModel(
     fun setLowTripsThreshold(threshold: Int) {
         viewModelScope.launch {
             repository.setLowTripsThreshold(threshold)
+        }
+    }
+
+    fun setLowDaysThreshold(days: Int) {
+        viewModelScope.launch {
+            repository.setLowDaysThreshold(days)
         }
     }
 

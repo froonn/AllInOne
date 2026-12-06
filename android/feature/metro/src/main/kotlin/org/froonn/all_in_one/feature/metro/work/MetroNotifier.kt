@@ -11,11 +11,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import org.froonn.all_in_one.feature.metro.R
 import org.froonn.all_in_one.feature.metro.model.MetroCard
+import org.froonn.all_in_one.feature.metro.model.MetroCardAlert
 
 class MetroNotifier(
     private val context: Context,
 ) {
-    fun notifyLowTrips(card: MetroCard, remainingTrips: Int) {
+    fun notifyAlert(card: MetroCard, alert: MetroCardAlert) {
+        if (alert is MetroCardAlert.None) return
         if (ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS,
@@ -36,19 +38,42 @@ class MetroNotifier(
             )
         }
 
-        val tripsText = context.resources.getQuantityString(
-            R.plurals.metro_trips_count,
-            remainingTrips,
-            remainingTrips,
-        )
-        val validPart = card.cache?.validUntil?.let {
-            " · ${context.getString(R.string.metro_valid_until_short, it)}"
-        }.orEmpty()
+        val body = when (alert) {
+            is MetroCardAlert.LowTrips -> {
+                val tripsText = context.resources.getQuantityString(
+                    R.plurals.metro_trips_count,
+                    alert.remainingTrips,
+                    alert.remainingTrips,
+                )
+                val validPart = alert.validUntil?.let {
+                    " · ${context.getString(R.string.metro_valid_until_short, it)}"
+                }.orEmpty()
+                context.getString(R.string.metro_notif_body, tripsText, validPart)
+            }
+
+            is MetroCardAlert.ExpiringSoon -> {
+                if (alert.daysLeft == 0) {
+                    context.getString(R.string.metro_notif_expiring_today, alert.validUntil)
+                } else {
+                    val daysText = context.resources.getQuantityString(
+                        R.plurals.metro_days_count,
+                        alert.daysLeft,
+                        alert.daysLeft,
+                    )
+                    context.getString(R.string.metro_notif_expiring_days, daysText, alert.validUntil)
+                }
+            }
+
+            is MetroCardAlert.Expired ->
+                context.getString(R.string.metro_notif_expired, alert.validUntil)
+
+            MetroCardAlert.None -> return
+        }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(context.getString(R.string.metro_notif_title, card.name))
-            .setContentText(context.getString(R.string.metro_notif_body, tripsText, validPart))
+            .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .apply { if (contentIntent != null) setContentIntent(contentIntent) }

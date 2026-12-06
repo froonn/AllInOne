@@ -1,5 +1,8 @@
 package org.froonn.all_in_one.feature.metro.model
 
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -32,6 +35,7 @@ data class MetroStorageState(
     val language: MetroLanguage = MetroLanguage.RU,
     val autoRefreshIntervalHours: Int = 6,
     val lowTripsThreshold: Int = 3,
+    val lowDaysThreshold: Int = 3,
     val lastNotifiedTokens: Map<String, String> = emptyMap(),
 )
 
@@ -42,6 +46,58 @@ data class ParsedMetroResponse(
     val validUntil: String?,
     val cardFound: Boolean,
 )
+
+sealed interface MetroCardAlert {
+    data object None : MetroCardAlert
+    data class Expired(val validUntil: String) : MetroCardAlert
+    data class LowTrips(val remainingTrips: Int, val validUntil: String?) : MetroCardAlert
+    data class ExpiringSoon(val daysLeft: Int, val validUntil: String) : MetroCardAlert
+}
+
+object MetroExpiryCalculator {
+
+    private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
+    fun parseDate(validUntil: String?): LocalDate? {
+        if (validUntil.isNullOrBlank()) return null
+        return runCatching { LocalDate.parse(validUntil.trim(), dateFormatter) }.getOrNull()
+    }
+
+    fun daysRemaining(
+        validUntil: String?,
+        today: LocalDate = LocalDate.now(),
+    ): Int? {
+        val expiry = parseDate(validUntil) ?: return null
+        return ChronoUnit.DAYS.between(today, expiry).toInt()
+    }
+
+    fun evaluateAlert(
+        cache: MetroCardCache?,
+        lowTripsThreshold: Int,
+        lowDaysThreshold: Int,
+        today: LocalDate = LocalDate.now(),
+    ): MetroCardAlert {
+        if (cache == null || !cache.cardFound) return MetroCardAlert.None
+
+        val validUntil = cache.validUntil
+        val daysLeft = daysRemaining(validUntil, today)
+
+        if (daysLeft != null && daysLeft < 0 && validUntil != null) {
+            return MetroCardAlert.Expired(validUntil)
+        }
+
+        val trips = cache.remainingTrips
+        if (trips != null && lowTripsThreshold > 0 && trips <= lowTripsThreshold) {
+            return MetroCardAlert.LowTrips(remainingTrips = trips, validUntil = validUntil)
+        }
+
+        if (daysLeft != null && lowDaysThreshold > 0 && daysLeft <= lowDaysThreshold && validUntil != null) {
+            return MetroCardAlert.ExpiringSoon(daysLeft = daysLeft, validUntil = validUntil)
+        }
+
+        return MetroCardAlert.None
+    }
+}
 
 fun formatTripsCountRu(trips: Int): String {
     val mod100 = kotlin.math.abs(trips) % 100

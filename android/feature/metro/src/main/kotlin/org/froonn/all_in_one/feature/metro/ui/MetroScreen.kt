@@ -75,6 +75,8 @@ import org.froonn.all_in_one.core.ui.theme.monospace
 import org.froonn.all_in_one.core.ui.theme.tabular
 import org.froonn.all_in_one.feature.metro.R
 import org.froonn.all_in_one.feature.metro.model.MetroCard
+import org.froonn.all_in_one.feature.metro.model.MetroCardAlert
+import org.froonn.all_in_one.feature.metro.model.MetroExpiryCalculator
 import org.froonn.all_in_one.feature.metro.model.MetroLanguage
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -123,6 +125,7 @@ fun MetroScreen(
                             TransitCardView(
                                 card = card,
                                 lowTripsThreshold = state.lowTripsThreshold,
+                                lowDaysThreshold = state.lowDaysThreshold,
                                 isRefreshing = card.id in state.refreshingCardIds,
                                 onRefresh = { viewModel.refreshCard(card.id) },
                                 onEdit = { viewModel.openEditCardSheet(card) },
@@ -272,6 +275,37 @@ fun MetroScreen(
                             }
                         }
                     }
+
+                    SectionDivider()
+
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.metro_low_days_label),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            val dayThresholds = listOf(0, 1, 3, 5, 7)
+                            dayThresholds.forEach { days ->
+                                val label = if (days == 0) {
+                                    stringResource(R.string.metro_option_off)
+                                } else {
+                                    stringResource(R.string.metro_option_days_lte, days)
+                                }
+                                FilterChip(
+                                    selected = state.lowDaysThreshold == days,
+                                    onClick = { viewModel.setLowDaysThreshold(days) },
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -293,6 +327,7 @@ fun MetroScreen(
 private fun TransitCardView(
     card: MetroCard,
     lowTripsThreshold: Int,
+    lowDaysThreshold: Int,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
@@ -301,12 +336,18 @@ private fun TransitCardView(
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val cache = card.cache
+    val alert = MetroExpiryCalculator.evaluateAlert(
+        cache = cache,
+        lowTripsThreshold = lowTripsThreshold,
+        lowDaysThreshold = lowDaysThreshold,
+    )
 
     val (statusLabel, statusTone) = when {
         cache == null -> stringResource(R.string.metro_status_unchecked) to StatusTone.NEUTRAL
         !cache.cardFound -> stringResource(R.string.metro_status_not_found) to StatusTone.ERROR
-        cache.remainingTrips != null && lowTripsThreshold > 0 && cache.remainingTrips <= lowTripsThreshold ->
-            stringResource(R.string.metro_status_low_trips) to StatusTone.WARNING
+        alert is MetroCardAlert.Expired -> stringResource(R.string.metro_status_expired) to StatusTone.ERROR
+        alert is MetroCardAlert.LowTrips -> stringResource(R.string.metro_status_low_trips) to StatusTone.WARNING
+        alert is MetroCardAlert.ExpiringSoon -> stringResource(R.string.metro_status_expiring_soon) to StatusTone.WARNING
         else -> stringResource(R.string.metro_status_active) to StatusTone.ACTIVE
     }
 

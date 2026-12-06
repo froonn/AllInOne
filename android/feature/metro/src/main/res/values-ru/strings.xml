@@ -15,6 +15,8 @@
     <string name="metro_status_unchecked">Не проверялась</string>
     <string name="metro_status_not_found">Не найдена</string>
     <string name="metro_status_low_trips">Мало поездок</string>
+    <string name="metro_status_expiring_soon">Скоро истекает</string>
+    <string name="metro_status_expired">Истёк</string>
     <string name="metro_status_active">Актуально</string>
     <string name="metro_headline_no_data">Нет данных</string>
     <string name="metro_headline_not_found">Карта не найдена</string>
@@ -36,10 +38,12 @@
     <string name="metro_section_background">Фон и уведомления</string>
     <string name="metro_api_language_label">Язык ответа metropoliten.by</string>
     <string name="metro_auto_refresh_label">Фоновое автообновление</string>
-    <string name="metro_low_threshold_label">Напоминать при остатке</string>
+    <string name="metro_low_threshold_label">Напоминать при остатке поездок</string>
+    <string name="metro_low_days_label">Напоминать до окончания срока</string>
     <string name="metro_option_off">Выкл</string>
     <string name="metro_option_hours">%1$d ч</string>
     <string name="metro_option_lte">≤ %1$d</string>
+    <string name="metro_option_days_lte">≤ %1$d дн</string>
 
     <string name="metro_empty_title">Добавьте проездной Минского метро</string>
     <string name="metro_empty_body">Введите 16 цифр с карты — остаток поездок и срок действия сохраняются в оффлайн-кэш и доступны прямо в метро без сети.</string>
@@ -59,11 +63,21 @@
     <string name="metro_notif_channel_desc">Напоминания о малом остатке поездок на карте Минского метрополитена</string>
     <string name="metro_notif_title">Проездной «%1$s»</string>
     <string name="metro_notif_body">Осталось %1$s%2$s</string>
+    <string name="metro_notif_expiring_today">Истекает сегодня (%1$s)</string>
+    <string name="metro_notif_expiring_days">Истекает через %1$s (до %2$s)</string>
+    <string name="metro_notif_expired">Срок действия истёк (%1$s)</string>
 
     <plurals name="metro_trips_count">
         <item quantity="one">%d поездка</item>
         <item quantity="few">%d поездки</item>
         <item quantity="many">%d поездок</item>
         <item quantity="other">%d поездок</item>
+    </plurals>
+
+    <plurals name="metro_days_count">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дней</item>
     </plurals>
 </resources>

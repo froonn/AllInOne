@@ -37,6 +37,8 @@ import org.froonn.all_in_one.feature.metro.R
 import org.froonn.all_in_one.feature.metro.data.MetroRepository
 import org.froonn.all_in_one.feature.metro.data.MetroWidgetUpdater
 import org.froonn.all_in_one.feature.metro.model.MetroCard
+import org.froonn.all_in_one.feature.metro.model.MetroCardAlert
+import org.froonn.all_in_one.feature.metro.model.MetroExpiryCalculator
 import org.froonn.all_in_one.feature.metro.ui.MetroTimeFormatter
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -66,7 +68,8 @@ class MetroAppWidget : GlanceAppWidget(), KoinComponent {
             GlanceTheme {
                 MetroWidgetContent(
                     card = primaryCard,
-                    lowThreshold = storageState?.lowTripsThreshold ?: 3,
+                    lowTripsThreshold = storageState?.lowTripsThreshold ?: 3,
+                    lowDaysThreshold = storageState?.lowDaysThreshold ?: 3,
                     launchIntent = launchIntent,
                 )
             }
@@ -77,7 +80,8 @@ class MetroAppWidget : GlanceAppWidget(), KoinComponent {
 @Composable
 private fun MetroWidgetContent(
     card: MetroCard?,
-    lowThreshold: Int,
+    lowTripsThreshold: Int,
+    lowDaysThreshold: Int,
     launchIntent: Intent?,
 ) {
     val context = LocalContext.current
@@ -142,11 +146,16 @@ private fun MetroWidgetContent(
             else -> cache.rawSummary.ifBlank { context.getString(R.string.metro_headline_no_data) }
         }
 
-        val isLow = cache?.remainingTrips != null && lowThreshold > 0 && cache.remainingTrips <= lowThreshold
+        val alert = MetroExpiryCalculator.evaluateAlert(
+            cache = cache,
+            lowTripsThreshold = lowTripsThreshold,
+            lowDaysThreshold = lowDaysThreshold,
+        )
+        val isAlert = alert !is MetroCardAlert.None
         Text(
             text = headline,
             style = TextStyle(
-                color = if (isLow) GlanceTheme.colors.error else GlanceTheme.colors.onSurface,
+                color = if (isAlert) GlanceTheme.colors.error else GlanceTheme.colors.onSurface,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
             ),

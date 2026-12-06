@@ -37,6 +37,7 @@ interface MetroRepository {
     suspend fun setLanguage(language: MetroLanguage)
     suspend fun setAutoRefreshIntervalHours(hours: Int)
     suspend fun setLowTripsThreshold(threshold: Int)
+    suspend fun setLowDaysThreshold(days: Int)
     suspend fun markNotified(cardId: String, token: String)
 }
 
@@ -190,6 +191,10 @@ class DataStoreMetroRepository(
 
     override suspend fun setLowTripsThreshold(threshold: Int) {
         updateState { it.copy(lowTripsThreshold = threshold.coerceAtLeast(0)) }
+    }
+
+    override suspend fun setLowDaysThreshold(days: Int) {
+        updateState { it.copy(lowDaysThreshold = days.coerceAtLeast(0)) }
     }
 
     override suspend fun markNotified(cardId: String, token: String) {
