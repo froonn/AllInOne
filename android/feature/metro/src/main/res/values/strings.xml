@@ -1,0 +1,4 @@
+<resources>
+    <string name="metro_widget_label">Проездной метро</string>
+    <string name="metro_widget_description">Остаток поездок и срок действия карты Минского метрополитена</string>
+</resources>

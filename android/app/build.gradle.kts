@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":core:bridge-api"))
     implementation(project(":core:data"))
     implementation(project(":core:ui"))
+    implementation(project(":feature:metro"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
