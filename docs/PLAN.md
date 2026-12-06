@@ -94,8 +94,9 @@
 
 ---
 
-## 5. Документация по десктопным компаньонам
+## 5. Детальная документация по платформам
 
+- [ANDROID_PLAN.md](./ANDROID_PLAN.md) — детальная архитектура Android-приложения (multi-module Gradle, плагинная система `FeaturePlugin` / `BridgeWsHandler`, дизайн-система для Galaxy S24 и пошаговый план реализации).
 - [INTEGRATION_MACOS.md](./INTEGRATION_MACOS.md) — архитектура будущего нативного приложения для **macOS (Swift / SwiftUI Menu Bar App)**: TLS-пининг, локальный loopback-прокси в нативный `mount_webdav` (без `macFUSE` и без Keychain-сертификатов), `NWBrowser`, буфер обмена и USB.
 - [INTEGRATION_GNOME.md](./INTEGRATION_GNOME.md) — интеграция с **Fedora Linux / GNOME**: быстрый CLI-мост + план полноценного десктопного приложения (`GTK4 / Libadwaita` или `systemd` + индикатор трея), монтирование в GNOME Files (`gio mount`), Avahi, Wayland-буфер и `udev`/ADB.
 

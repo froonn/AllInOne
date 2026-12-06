@@ -8,6 +8,7 @@
 - `gnome/` — десктопный компаньон для Fedora Linux / GNOME (фоновый демон, CLI, в перспективе GTK4 + Libadwaita).
 - `macos/` — *(планируется)* нативный компаньон для macOS (Swift / SwiftUI `MenuBarExtra`).
 - `docs/` — общая документация и планы развития:
-  - [docs/PLAN.md](./docs/PLAN.md) — архитектура, этапы и список модулей;
+  - [docs/PLAN.md](./docs/PLAN.md) — общий план экосистемы, этапы и список модулей;
+  - [docs/ANDROID_PLAN.md](./docs/ANDROID_PLAN.md) — детальная архитектура, масштабирование, дизайн-система и план реализации Android;
   - [docs/INTEGRATION_GNOME.md](./docs/INTEGRATION_GNOME.md) — план интеграции с Fedora / GNOME;
   - [docs/INTEGRATION_MACOS.md](./docs/INTEGRATION_MACOS.md) — план интеграции с macOS.
