@@ -15,6 +15,7 @@ import org.froonn.all_in_one.core.ui.plugin.FeaturePlugin
 import org.froonn.all_in_one.core.ui.theme.AppMotion
 import org.froonn.all_in_one.hub.HubScreen
 import org.froonn.all_in_one.hub.HubViewModel
+import org.froonn.all_in_one.settings.LanguageScreen
 import org.froonn.all_in_one.settings.SettingsScreen
 import org.froonn.all_in_one.settings.SettingsViewModel
 import org.koin.androidx.compose.koinViewModel
@@ -25,6 +26,9 @@ data object HubRoute
 
 @Serializable
 data object SettingsRoute
+
+@Serializable
+data object LanguageRoute
 
 private val BRIDGE_FEATURE_ID = FeatureId("bridge")
 
@@ -68,6 +72,15 @@ fun AppNavHost(
         composable<SettingsRoute> {
             val viewModel: SettingsViewModel = koinViewModel()
             SettingsScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenLanguagePicker = { navController.navigate(LanguageRoute) },
+            )
+        }
+
+        composable<LanguageRoute> {
+            val viewModel: SettingsViewModel = koinViewModel()
+            LanguageScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
             )

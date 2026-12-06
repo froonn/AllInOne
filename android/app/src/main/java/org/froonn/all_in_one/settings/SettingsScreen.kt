@@ -2,8 +2,6 @@ package org.froonn.all_in_one.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,10 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -43,11 +40,11 @@ import org.froonn.all_in_one.core.ui.components.SettingsActionRow
 import org.froonn.all_in_one.core.ui.components.SettingsSwitchRow
 import org.froonn.all_in_one.core.ui.text.asString
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onNavigateBack: () -> Unit,
+    onOpenLanguagePicker: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -107,40 +104,13 @@ fun SettingsScreen(
                         enabled = state.settings.themeMode != ThemeMode.LIGHT,
                         onCheckedChange = viewModel::setAmoledBlack,
                     )
-                }
-            }
-
-            item {
-                SectionHeader(title = stringResource(R.string.settings_section_language))
-                SectionCard {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_language_label),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            val options = listOf(
-                                AppLanguage.SYSTEM to stringResource(R.string.settings_language_system),
-                                AppLanguage.RUSSIAN to stringResource(R.string.settings_language_ru),
-                                AppLanguage.BELARUSIAN to stringResource(R.string.settings_language_be),
-                                AppLanguage.ENGLISH to stringResource(R.string.settings_language_en),
-                            )
-                            options.forEach { (language, label) ->
-                                FilterChip(
-                                    selected = state.currentLanguage == language,
-                                    onClick = { viewModel.setAppLanguage(language) },
-                                    label = { Text(label) },
-                                )
-                            }
-                        }
-                    }
+                    SectionDivider()
+                    SettingsActionRow(
+                        title = stringResource(R.string.settings_section_language),
+                        valueText = currentLanguageDisplayName(state.currentLanguage),
+                        icon = Icons.Rounded.Language,
+                        onClick = onOpenLanguagePicker,
+                    )
                 }
             }
 
@@ -196,6 +166,14 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun currentLanguageDisplayName(language: AppLanguage): String = when (language) {
+    AppLanguage.SYSTEM -> stringResource(R.string.settings_language_system)
+    AppLanguage.RUSSIAN -> stringResource(R.string.settings_language_ru)
+    AppLanguage.BELARUSIAN -> stringResource(R.string.settings_language_be)
+    AppLanguage.ENGLISH -> stringResource(R.string.settings_language_en)
 }
 
 @Composable

@@ -39,9 +39,13 @@
     <string name="settings_section_language">Язык</string>
     <string name="settings_language_label">Язык приложения</string>
     <string name="settings_language_system">Системный</string>
+    <string name="settings_language_system_desc">Язык устройства</string>
     <string name="settings_language_ru">Русский</string>
+    <string name="settings_language_ru_desc">Русский</string>
     <string name="settings_language_be">Беларуская</string>
+    <string name="settings_language_be_desc">Белорусский</string>
     <string name="settings_language_en">English</string>
+    <string name="settings_language_en_desc">Английский</string>
 
     <string name="settings_section_hub_modules">Модули на хабе</string>
     <string name="settings_section_permissions">Здоровье системы и разрешения</string>

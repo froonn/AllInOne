@@ -39,9 +39,13 @@
     <string name="settings_section_language">Language</string>
     <string name="settings_language_label">App language</string>
     <string name="settings_language_system">System</string>
+    <string name="settings_language_system_desc">Follow device language</string>
     <string name="settings_language_ru">Русский</string>
+    <string name="settings_language_ru_desc">Russian</string>
     <string name="settings_language_be">Беларуская</string>
+    <string name="settings_language_be_desc">Belarusian</string>
     <string name="settings_language_en">English</string>
+    <string name="settings_language_en_desc">English</string>
 
     <string name="settings_section_hub_modules">Hub modules</string>
     <string name="settings_section_permissions">System health &amp; permissions</string>

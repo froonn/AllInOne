@@ -128,6 +128,7 @@ fun SettingsSwitchRow(
 fun SettingsActionRow(
     title: String,
     subtitle: String? = null,
+    valueText: String? = null,
     statusLabel: String? = null,
     statusTone: StatusTone = StatusTone.NEUTRAL,
     icon: ImageVector? = null,
@@ -167,10 +168,14 @@ fun SettingsActionRow(
                     )
                 }
             }
-            if (statusLabel != null) {
-                StatusPill(label = statusLabel, tone = statusTone)
-            } else {
-                Icon(
+            when {
+                statusLabel != null -> StatusPill(label = statusLabel, tone = statusTone)
+                valueText != null -> Text(
+                    text = valueText,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                else -> Icon(
                     imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
