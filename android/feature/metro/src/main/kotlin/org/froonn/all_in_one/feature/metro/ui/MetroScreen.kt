@@ -22,6 +22,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -533,20 +536,34 @@ private fun CardEditorBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            val cardNumberTransformation = remember { CardNumberVisualTransformation() }
+
             OutlinedTextField(
                 value = editor.number,
                 onValueChange = onNumberChange,
-                label = { Text("Номер карты (16 цифр)") },
-                supportingText = {
+                label = { Text("Номер карты") },
+                placeholder = {
                     Text(
-                        text = editor.validationError ?: "${editor.number.length}/16 цифр",
-                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        text = "0000 0000 0000 0000",
+                        style = MaterialTheme.typography.titleLarge.monospace().copy(
+                            letterSpacing = 1.5.sp,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                     )
+                },
+                supportingText = editor.validationError?.let { error ->
+                    { Text(text = error) }
                 },
                 isError = editor.validationError != null,
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                textStyle = MaterialTheme.typography.bodyLarge.monospace(),
+                visualTransformation = cardNumberTransformation,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
+                textStyle = MaterialTheme.typography.titleLarge.monospace().copy(
+                    letterSpacing = 1.5.sp,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
 
