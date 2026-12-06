@@ -35,13 +35,13 @@ enum class QuickActionKind {
 
 data class QuickActionState(
     val kind: QuickActionKind,
-    val contentDescription: String,
+    val contentDescription: UiText,
     val isBusy: Boolean = false,
 )
 
 data class FeatureMetadata(
     val id: FeatureId,
-    val title: String,
+    val title: UiText,
     val category: FeatureCategory,
     val cardSize: HubCardSize = HubCardSize.COMPACT,
     val defaultOrder: Int = 100,
@@ -49,8 +49,8 @@ data class FeatureMetadata(
 )
 
 data class HubCardSummary(
-    val headline: String,
-    val subtitle: String? = null,
+    val headline: UiText,
+    val subtitle: UiText? = null,
     val status: StatusTone = StatusTone.NEUTRAL,
     val quickAction: QuickActionState? = null,
     val badgeCount: Int = 0,

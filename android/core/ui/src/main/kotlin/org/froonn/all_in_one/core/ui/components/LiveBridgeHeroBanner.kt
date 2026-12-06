@@ -27,15 +27,17 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import org.froonn.all_in_one.core.model.StatusTone
+import org.froonn.all_in_one.core.model.UiText
+import org.froonn.all_in_one.core.ui.text.asString
 import org.froonn.all_in_one.core.ui.theme.AllInOneThemeTokens
 import org.froonn.all_in_one.core.ui.theme.tabular
 
 data class BridgeBannerModel(
-    val title: String,
-    val subtitle: String,
-    val statusLabel: String,
+    val title: UiText,
+    val subtitle: UiText,
+    val statusLabel: UiText,
     val statusTone: StatusTone,
-    val actionLabel: String?,
+    val actionLabel: UiText?,
     val isActionEnabled: Boolean,
 )
 
@@ -90,13 +92,13 @@ fun LiveBridgeHeroBanner(
                     }
                     Column {
                         Text(
-                            text = model.title,
+                            text = model.title.asString(),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = model.subtitle,
+                            text = model.subtitle.asString(),
                             style = MaterialTheme.typography.bodySmall.tabular(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -110,10 +112,10 @@ fun LiveBridgeHeroBanner(
                             onActionClick()
                         },
                     ) {
-                        Text(text = model.actionLabel)
+                        Text(text = model.actionLabel.asString())
                     }
                 } else {
-                    StatusPill(label = model.statusLabel, tone = model.statusTone)
+                    StatusPill(label = model.statusLabel.asString(), tone = model.statusTone)
                 }
             }
         }

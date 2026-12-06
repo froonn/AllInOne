@@ -23,8 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.froonn.all_in_one.R
 import org.froonn.all_in_one.core.model.FeatureId
 import org.froonn.all_in_one.core.model.HubCardSize
 import org.froonn.all_in_one.core.ui.components.AllInOneScaffold
@@ -43,12 +45,12 @@ fun HubScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     AllInOneScaffold(
-        title = "AllInOne",
+        title = stringResource(R.string.app_name),
         actions = {
             IconButton(onClick = onOpenSettings) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
-                    contentDescription = "Настройки",
+                    contentDescription = stringResource(R.string.hub_settings_cd),
                 )
             }
         },
@@ -76,7 +78,7 @@ fun HubScreen(
                 }
             } else {
                 item(span = { GridItemSpan(2) }) {
-                    SectionHeader(title = "Инструменты")
+                    SectionHeader(title = stringResource(R.string.hub_section_tools))
                 }
 
                 items(
@@ -112,14 +114,13 @@ private fun EmptyHubCard(onOpenSettings: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Каркас готов к подключению модулей",
+                text = stringResource(R.string.hub_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Новые инструменты (Метро, Мост и WebDAV, Буфер обмена и др.) " +
-                    "подключаются как независимые плагины и автоматически появляются в этой сетке.",
+                text = stringResource(R.string.hub_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -128,7 +129,7 @@ private fun EmptyHubCard(onOpenSettings: () -> Unit) {
                 onClick = onOpenSettings,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Проверить тему и разрешения")
+                Text(stringResource(R.string.hub_empty_action))
             }
         }
     }

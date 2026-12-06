@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import org.froonn.all_in_one.R
 import org.froonn.all_in_one.core.bridge.BridgeConnectionState
 import org.froonn.all_in_one.core.bridge.BridgeController
 import org.froonn.all_in_one.core.bridge.BridgeTransport
@@ -16,6 +17,7 @@ import org.froonn.all_in_one.core.model.FeatureId
 import org.froonn.all_in_one.core.model.FeatureMetadata
 import org.froonn.all_in_one.core.model.HubCardSummary
 import org.froonn.all_in_one.core.model.StatusTone
+import org.froonn.all_in_one.core.model.UiText
 import org.froonn.all_in_one.core.ui.components.BridgeBannerModel
 import org.froonn.all_in_one.core.ui.plugin.FeaturePlugin
 
@@ -27,9 +29,9 @@ data class HubToolItem(
 
 data class HubUiState(
     val bridgeBanner: BridgeBannerModel = BridgeBannerModel(
-        title = "Сетевой мост",
-        subtitle = "Модуль моста будет подключён на Этапе 2",
-        statusLabel = "Этап 2",
+        title = UiText.Res(R.string.bridge_banner_title_unavailable),
+        subtitle = UiText.Res(R.string.bridge_banner_subtitle_unavailable),
+        statusLabel = UiText.Res(R.string.bridge_banner_status_pending),
         statusTone = StatusTone.NEUTRAL,
         actionLabel = null,
         isActionEnabled = false,
@@ -67,7 +69,7 @@ class HubViewModel(
         val sortedPlugins = plugins.sortedWith(
             compareBy<FeaturePlugin> { orderIndex[it.metadata.id.value] ?: Int.MAX_VALUE }
                 .thenBy { it.metadata.defaultOrder }
-                .thenBy { it.metadata.title },
+                .thenBy { it.metadata.id.value },
         )
 
         val visibleItems = sortedPlugins
@@ -76,7 +78,8 @@ class HubViewModel(
                 HubToolItem(
                     metadata = plugin.metadata,
                     icon = plugin.icon,
-                    summary = summaries[plugin.metadata.id] ?: HubCardSummary(headline = "Готов"),
+                    summary = summaries[plugin.metadata.id]
+                        ?: HubCardSummary(headline = UiText.Res(R.string.hub_tool_ready)),
                 )
             }
 
@@ -106,9 +109,9 @@ class HubViewModel(
 private fun BridgeConnectionState.toBannerModel(): BridgeBannerModel {
     if (!isAvailable) {
         return BridgeBannerModel(
-            title = "Сетевой мост",
-            subtitle = "TLS 1.3 · WebDAV · WebSocket — подключается на Этапе 2",
-            statusLabel = "Ожидает",
+            title = UiText.Res(R.string.bridge_banner_title_unavailable),
+            subtitle = UiText.Res(R.string.bridge_banner_subtitle_unavailable),
+            statusLabel = UiText.Res(R.string.bridge_banner_status_pending),
             statusTone = StatusTone.NEUTRAL,
             actionLabel = null,
             isActionEnabled = false,
@@ -117,23 +120,28 @@ private fun BridgeConnectionState.toBannerModel(): BridgeBannerModel {
 
     if (!isRunning) {
         return BridgeBannerModel(
-            title = "Мост выключен",
-            subtitle = "Порт $port · WebDAV и синхронизация на паузе",
-            statusLabel = "Выкл",
+            title = UiText.Res(R.string.bridge_banner_title_off),
+            subtitle = UiText.Res(R.string.bridge_banner_subtitle_off, listOf(port)),
+            statusLabel = UiText.Res(R.string.bridge_banner_status_off),
             statusTone = StatusTone.NEUTRAL,
-            actionLabel = "Включить",
+            actionLabel = UiText.Res(R.string.bridge_banner_action_start),
             isActionEnabled = true,
         )
     }
 
     val transportText = when (activeTransport) {
-        BridgeTransport.USB -> "USB"
-        BridgeTransport.LOCAL_WIFI -> "Wi-Fi"
-        BridgeTransport.WIREGUARD -> "WireGuard"
-        BridgeTransport.NONE -> "Ожидание ПК"
+        BridgeTransport.USB -> UiText.Res(R.string.bridge_transport_usb)
+        BridgeTransport.LOCAL_WIFI -> UiText.Res(R.string.bridge_transport_wifi)
+        BridgeTransport.WIREGUARD -> UiText.Res(R.string.bridge_transport_wireguard)
+        BridgeTransport.NONE -> UiText.Res(R.string.bridge_transport_waiting)
     }
-    val latencySuffix = latencyMs?.let { " · $it мс" }.orEmpty()
-    val davSuffix = if (webDavEnabled) " · WebDAV" else ""
+
+    val subtitleParts = buildList {
+        add(transportText)
+        latencyMs?.let { add(UiText.Res(R.string.bridge_latency_ms, listOf(it))) }
+        if (webDavEnabled) add(UiText.Plain("WebDAV"))
+    }
+
     val tone = when (activeTransport) {
         BridgeTransport.USB, BridgeTransport.LOCAL_WIFI -> StatusTone.ACTIVE
         BridgeTransport.WIREGUARD -> StatusTone.WARNING
@@ -141,11 +149,11 @@ private fun BridgeConnectionState.toBannerModel(): BridgeBannerModel {
     }
 
     return BridgeBannerModel(
-        title = "Мост активен",
-        subtitle = "$transportText$latencySuffix$davSuffix",
+        title = UiText.Res(R.string.bridge_banner_title_active),
+        subtitle = UiText.Composite(subtitleParts, separator = " · "),
         statusLabel = transportText,
         statusTone = tone,
-        actionLabel = "Выкл",
+        actionLabel = UiText.Res(R.string.bridge_banner_action_stop),
         isActionEnabled = true,
     )
 }

@@ -22,9 +22,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.remember
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -52,13 +49,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.froonn.all_in_one.core.common.formatGroupedDigits
 import org.froonn.all_in_one.core.model.StatusTone
@@ -70,9 +73,9 @@ import org.froonn.all_in_one.core.ui.components.StatusPill
 import org.froonn.all_in_one.core.ui.theme.AllInOneThemeTokens
 import org.froonn.all_in_one.core.ui.theme.monospace
 import org.froonn.all_in_one.core.ui.theme.tabular
+import org.froonn.all_in_one.feature.metro.R
 import org.froonn.all_in_one.feature.metro.model.MetroCard
 import org.froonn.all_in_one.feature.metro.model.MetroLanguage
-import org.froonn.all_in_one.feature.metro.model.formatTripsCountRu
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -83,13 +86,13 @@ fun MetroScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     AllInOneScaffold(
-        title = "Проездной метро",
+        title = stringResource(R.string.metro_screen_title),
         onNavigateBack = onNavigateBack,
         actions = {
             IconButton(onClick = viewModel::openAddCardSheet) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
-                    contentDescription = "Добавить карту",
+                    contentDescription = stringResource(R.string.metro_add_card_cd),
                 )
             }
         },
@@ -161,7 +164,7 @@ fun MetroScreen(
 
                         val detailLines = currentCard.cache?.detailLines.orEmpty()
                         if (detailLines.isNotEmpty()) {
-                            SectionHeader(title = "Детали по карте")
+                            SectionHeader(title = stringResource(R.string.metro_section_details))
                             SectionCard {
                                 Column(
                                     modifier = Modifier.padding(16.dp),
@@ -182,14 +185,14 @@ fun MetroScreen(
             }
 
             item {
-                SectionHeader(title = "Фон и уведомления")
+                SectionHeader(title = stringResource(R.string.metro_section_background))
                 SectionCard {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = "Язык ответа metropoliten.by",
+                            text = stringResource(R.string.metro_api_language_label),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -215,7 +218,7 @@ fun MetroScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "Фоновое автообновление",
+                            text = stringResource(R.string.metro_auto_refresh_label),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -223,8 +226,13 @@ fun MetroScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            val intervals = listOf(0 to "Выкл", 3 to "3 ч", 6 to "6 ч", 12 to "12 ч", 24 to "24 ч")
-                            intervals.forEach { (hours, label) ->
+                            val intervals = listOf(0, 3, 6, 12, 24)
+                            intervals.forEach { hours ->
+                                val label = if (hours == 0) {
+                                    stringResource(R.string.metro_option_off)
+                                } else {
+                                    stringResource(R.string.metro_option_hours, hours)
+                                }
                                 FilterChip(
                                     selected = state.autoRefreshIntervalHours == hours,
                                     onClick = { viewModel.setAutoRefreshIntervalHours(hours) },
@@ -241,7 +249,7 @@ fun MetroScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "Напоминать при остатке",
+                            text = stringResource(R.string.metro_low_threshold_label),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -249,8 +257,13 @@ fun MetroScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            val thresholds = listOf(0 to "Выкл", 2 to "≤ 2", 3 to "≤ 3", 5 to "≤ 5")
-                            thresholds.forEach { (threshold, label) ->
+                            val thresholds = listOf(0, 2, 3, 5)
+                            thresholds.forEach { threshold ->
+                                val label = if (threshold == 0) {
+                                    stringResource(R.string.metro_option_off)
+                                } else {
+                                    stringResource(R.string.metro_option_lte, threshold)
+                                }
                                 FilterChip(
                                     selected = state.lowTripsThreshold == threshold,
                                     onClick = { viewModel.setLowTripsThreshold(threshold) },
@@ -286,22 +299,24 @@ private fun TransitCardView(
     onDelete: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val cache = card.cache
 
     val (statusLabel, statusTone) = when {
-        cache == null -> "Не проверялась" to StatusTone.NEUTRAL
-        !cache.cardFound -> "Не найдена" to StatusTone.ERROR
+        cache == null -> stringResource(R.string.metro_status_unchecked) to StatusTone.NEUTRAL
+        !cache.cardFound -> stringResource(R.string.metro_status_not_found) to StatusTone.ERROR
         cache.remainingTrips != null && lowTripsThreshold > 0 && cache.remainingTrips <= lowTripsThreshold ->
-            "Мало поездок" to StatusTone.WARNING
-        else -> "Актуально" to StatusTone.ACTIVE
+            stringResource(R.string.metro_status_low_trips) to StatusTone.WARNING
+        else -> stringResource(R.string.metro_status_active) to StatusTone.ACTIVE
     }
 
     val headline = when {
-        cache == null -> "Нет данных"
-        !cache.cardFound -> "Карта не найдена"
-        cache.remainingTrips != null -> formatTripsCountRu(cache.remainingTrips)
-        cache.validUntil != null -> "до ${cache.validUntil}"
-        else -> "Данные получены"
+        cache == null -> stringResource(R.string.metro_headline_no_data)
+        !cache.cardFound -> stringResource(R.string.metro_headline_not_found)
+        cache.remainingTrips != null ->
+            pluralStringResource(R.plurals.metro_trips_count, cache.remainingTrips, cache.remainingTrips)
+        cache.validUntil != null -> stringResource(R.string.metro_valid_until_short, cache.validUntil)
+        else -> stringResource(R.string.metro_headline_received)
     }
 
     Surface(
@@ -350,7 +365,7 @@ private fun TransitCardView(
             if (cache?.remainingTrips != null && cache.validUntil != null) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Действует до ${cache.validUntil}",
+                    text = stringResource(R.string.metro_valid_until_full, cache.validUntil),
                     style = MaterialTheme.typography.bodyMedium.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -371,10 +386,15 @@ private fun TransitCardView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val updatedLabel = cache?.let {
+                    stringResource(
+                        R.string.metro_updated_full,
+                        MetroTimeFormatter.formatRelative(context, it.updatedAtMillis),
+                    )
+                } ?: stringResource(R.string.metro_tap_refresh)
+
                 Text(
-                    text = cache?.let {
-                        "Обновлено ${MetroTimeFormatter.formatRelative(it.updatedAtMillis)}"
-                    } ?: "Нажмите ↻ для проверки",
+                    text = updatedLabel,
                     style = MaterialTheme.typography.bodySmall.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -387,14 +407,14 @@ private fun TransitCardView(
                     IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.Edit,
-                            contentDescription = "Редактировать карту",
+                            contentDescription = stringResource(R.string.metro_edit_cd),
                             modifier = Modifier.size(18.dp),
                         )
                     }
                     IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "Удалить карту",
+                            contentDescription = stringResource(R.string.metro_delete_cd),
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -415,7 +435,7 @@ private fun TransitCardView(
                         } else {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "Обновить остаток",
+                                contentDescription = stringResource(R.string.metro_refresh_cd),
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -451,7 +471,11 @@ private fun OfflineWarningBanner(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (hasCache) "Показан оффлайн-кэш" else "Не удалось обновить",
+                    text = if (hasCache) {
+                        stringResource(R.string.metro_offline_cached_title)
+                    } else {
+                        stringResource(R.string.metro_offline_failed_title)
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = warning.content,
                 )
@@ -462,7 +486,7 @@ private fun OfflineWarningBanner(
                 )
             }
             TextButton(onClick = onDismiss) {
-                Text("Ок", color = warning.content)
+                Text(stringResource(R.string.metro_ok), color = warning.content)
             }
         }
     }
@@ -479,13 +503,13 @@ private fun EmptyMetroCard(onAddCard: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Добавьте проездной Минского метро",
+                text = stringResource(R.string.metro_empty_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Введите 16 цифр с карты — остаток поездок и срок действия сохраняются в оффлайн-кэш и доступны прямо в метро без сети.",
+                text = stringResource(R.string.metro_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -496,7 +520,7 @@ private fun EmptyMetroCard(onAddCard: () -> Unit) {
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Добавить карту")
+                Text(stringResource(R.string.metro_empty_cta))
             }
         }
     }
@@ -524,14 +548,18 @@ private fun CardEditorBottomSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = if (editor.editingCardId == null) "Новая карта метро" else "Редактировать карту",
+                text = if (editor.editingCardId == null) {
+                    stringResource(R.string.metro_editor_title_new)
+                } else {
+                    stringResource(R.string.metro_editor_title_edit)
+                },
                 style = MaterialTheme.typography.titleLarge,
             )
 
             OutlinedTextField(
                 value = editor.name,
                 onValueChange = onNameChange,
-                label = { Text("Название (например, Основная)") },
+                label = { Text(stringResource(R.string.metro_editor_name_label)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -541,7 +569,7 @@ private fun CardEditorBottomSheet(
             OutlinedTextField(
                 value = editor.number,
                 onValueChange = onNumberChange,
-                label = { Text("Номер карты") },
+                label = { Text(stringResource(R.string.metro_editor_number_label)) },
                 placeholder = {
                     Text(
                         text = "0000 0000 0000 0000",
@@ -575,14 +603,14 @@ private fun CardEditorBottomSheet(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.metro_editor_cancel))
                 }
                 Button(
                     onClick = onSave,
                     enabled = editor.number.length == 16,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Сохранить")
+                    Text(stringResource(R.string.metro_editor_save))
                 }
             }
         }

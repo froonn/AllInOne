@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -32,10 +33,10 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import kotlinx.coroutines.flow.first
+import org.froonn.all_in_one.feature.metro.R
 import org.froonn.all_in_one.feature.metro.data.MetroRepository
 import org.froonn.all_in_one.feature.metro.data.MetroWidgetUpdater
 import org.froonn.all_in_one.feature.metro.model.MetroCard
-import org.froonn.all_in_one.feature.metro.model.formatTripsCountRu
 import org.froonn.all_in_one.feature.metro.ui.MetroTimeFormatter
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -79,6 +80,7 @@ private fun MetroWidgetContent(
     lowThreshold: Int,
     launchIntent: Intent?,
 ) {
+    val context = LocalContext.current
     val rootModifier = GlanceModifier
         .fillMaxSize()
         .cornerRadius(22.dp)
@@ -97,7 +99,7 @@ private fun MetroWidgetContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = card?.name ?: "Проездной метро",
+                text = card?.name ?: context.getString(R.string.metro_widget_label),
                 style = TextStyle(
                     color = GlanceTheme.colors.onSurfaceVariant,
                     fontSize = 12.sp,
@@ -126,12 +128,18 @@ private fun MetroWidgetContent(
 
         val cache = card?.cache
         val headline = when {
-            card == null -> "Добавьте карту"
-            cache == null -> "Нажмите ↻"
-            !cache.cardFound -> "Карта не найдена"
-            cache.remainingTrips != null -> formatTripsCountRu(cache.remainingTrips)
-            cache.validUntil != null -> "до ${cache.validUntil}"
-            else -> cache.rawSummary.ifBlank { "Нет данных" }
+            card == null -> context.getString(R.string.metro_widget_add_card)
+            cache == null -> context.getString(R.string.metro_widget_tap_refresh)
+            !cache.cardFound -> context.getString(R.string.metro_headline_not_found)
+            cache.remainingTrips != null ->
+                context.resources.getQuantityString(
+                    R.plurals.metro_trips_count,
+                    cache.remainingTrips,
+                    cache.remainingTrips,
+                )
+            cache.validUntil != null ->
+                context.getString(R.string.metro_valid_until_short, cache.validUntil)
+            else -> cache.rawSummary.ifBlank { context.getString(R.string.metro_headline_no_data) }
         }
 
         val isLow = cache?.remainingTrips != null && lowThreshold > 0 && cache.remainingTrips <= lowThreshold
@@ -150,12 +158,10 @@ private fun MetroWidgetContent(
             val time = MetroTimeFormatter.formatShort(cache.updatedAtMillis)
             val subtitle = buildString {
                 if (cache.remainingTrips != null && cache.validUntil != null) {
-                    append("до ")
-                    append(cache.validUntil)
+                    append(context.getString(R.string.metro_valid_until_short, cache.validUntil))
                     append(" · ")
                 }
-                append("обн. ")
-                append(time)
+                append(context.getString(R.string.metro_updated_short, time))
             }
             Text(
                 text = subtitle,

@@ -1,4 +1,67 @@
 <resources>
-    <string name="metro_widget_label">Проездной метро</string>
-    <string name="metro_widget_description">Остаток поездок и срок действия карты Минского метрополитена</string>
+    <string name="metro_widget_label">Metro pass</string>
+    <string name="metro_widget_description">Remaining trips and validity of Minsk Metro card</string>
+
+    <string name="metro_feature_title">Metro</string>
+    <string name="metro_screen_title">Metro pass</string>
+    <string name="metro_add_card_cd">Add card</string>
+    <string name="metro_refresh_cd">Refresh balance</string>
+    <string name="metro_edit_cd">Edit card</string>
+    <string name="metro_delete_cd">Delete card</string>
+
+    <string name="metro_no_cards">No cards</string>
+    <string name="metro_tap_to_add">Tap to add</string>
+    <string name="metro_tap_refresh">Tap ↻ to check</string>
+    <string name="metro_status_unchecked">Not checked</string>
+    <string name="metro_status_not_found">Not found</string>
+    <string name="metro_status_low_trips">Low trips</string>
+    <string name="metro_status_active">Up to date</string>
+    <string name="metro_headline_no_data">No data</string>
+    <string name="metro_headline_not_found">Card not found</string>
+    <string name="metro_headline_received">Data received</string>
+    <string name="metro_headline_active">Active</string>
+    <string name="metro_valid_until_short">until %1$s</string>
+    <string name="metro_valid_until_full">Valid until %1$s</string>
+    <string name="metro_updated_short">upd. %1$s</string>
+    <string name="metro_updated_full">Updated %1$s</string>
+    <string name="metro_time_today">today at %1$s</string>
+    <string name="metro_time_yesterday">yesterday at %1$s</string>
+    <string name="metro_time_date">%1$s at %2$s</string>
+
+    <string name="metro_offline_cached_title">Showing offline cache</string>
+    <string name="metro_offline_failed_title">Refresh failed</string>
+    <string name="metro_ok">OK</string>
+
+    <string name="metro_section_details">Card details</string>
+    <string name="metro_section_background">Background &amp; alerts</string>
+    <string name="metro_api_language_label">metropoliten.by response language</string>
+    <string name="metro_auto_refresh_label">Background auto-refresh</string>
+    <string name="metro_low_threshold_label">Remind when remaining</string>
+    <string name="metro_option_off">Off</string>
+    <string name="metro_option_hours">%1$d h</string>
+    <string name="metro_option_lte">≤ %1$d</string>
+
+    <string name="metro_empty_title">Add Minsk Metro card</string>
+    <string name="metro_empty_body">Enter the 16 digits from your card — remaining trips and expiry are cached offline for use inside the metro.</string>
+    <string name="metro_empty_cta">Add card</string>
+
+    <string name="metro_editor_title_new">New metro card</string>
+    <string name="metro_editor_title_edit">Edit metro card</string>
+    <string name="metro_editor_name_label">Label (e.g. Main card)</string>
+    <string name="metro_editor_number_label">Card number</string>
+    <string name="metro_editor_cancel">Cancel</string>
+    <string name="metro_editor_save">Save</string>
+
+    <string name="metro_widget_add_card">Add card</string>
+    <string name="metro_widget_tap_refresh">Tap ↻</string>
+
+    <string name="metro_notif_channel_name">Metro pass</string>
+    <string name="metro_notif_channel_desc">Reminders when few trips remain on your Minsk Metro card</string>
+    <string name="metro_notif_title">Metro pass “%1$s”</string>
+    <string name="metro_notif_body">Remaining: %1$s%2$s</string>
+
+    <plurals name="metro_trips_count">
+        <item quantity="one">%d trip</item>
+        <item quantity="other">%d trips</item>
+    </plurals>
 </resources>

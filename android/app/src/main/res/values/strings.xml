@@ -1,3 +1,62 @@
 <resources>
     <string name="app_name">AllInOne</string>
+
+    <!-- Hub -->
+    <string name="hub_settings_cd">Settings</string>
+    <string name="hub_section_tools">Tools</string>
+    <string name="hub_tool_ready">Ready</string>
+    <string name="hub_empty_title">Shell ready for feature modules</string>
+    <string name="hub_empty_body">New utilities (Metro, Bridge &amp; WebDAV, Clipboard, etc.) register as independent plugins and appear here automatically.</string>
+    <string name="hub_empty_action">Check theme &amp; permissions</string>
+
+    <!-- Bridge Hero Banner -->
+    <string name="bridge_banner_title_unavailable">Network bridge</string>
+    <string name="bridge_banner_subtitle_unavailable">TLS 1.3 · WebDAV · WebSocket — coming in Stage 2</string>
+    <string name="bridge_banner_status_pending">Stage 2</string>
+    <string name="bridge_banner_title_off">Bridge is off</string>
+    <string name="bridge_banner_subtitle_off">Port %1$d · WebDAV and sync paused</string>
+    <string name="bridge_banner_status_off">Off</string>
+    <string name="bridge_banner_action_start">Start</string>
+    <string name="bridge_banner_action_stop">Stop</string>
+    <string name="bridge_banner_title_active">Bridge active</string>
+    <string name="bridge_transport_usb">USB</string>
+    <string name="bridge_transport_wifi">Wi-Fi</string>
+    <string name="bridge_transport_wireguard">WireGuard</string>
+    <string name="bridge_transport_waiting">Waiting for PC</string>
+    <string name="bridge_latency_ms">%1$d ms</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color_title">Dynamic color</string>
+    <string name="settings_dynamic_color_subtitle">Material You matched to Galaxy S24 wallpaper</string>
+    <string name="settings_amoled_title">AMOLED black</string>
+    <string name="settings_amoled_subtitle">Pure #000000 background in dark theme</string>
+
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_label">App language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_ru">Русский</string>
+    <string name="settings_language_be">Беларуская</string>
+    <string name="settings_language_en">English</string>
+
+    <string name="settings_section_hub_modules">Hub modules</string>
+    <string name="settings_section_permissions">System health &amp; permissions</string>
+    <string name="settings_permission_granted">Granted</string>
+    <string name="settings_permission_open">Open</string>
+
+    <!-- Permissions -->
+    <string name="perm_notifications_title">Notifications</string>
+    <string name="perm_notifications_rationale">Used for background bridge status, metro low-trip reminders, and incoming files.</string>
+    <string name="perm_battery_title">Unrestricted background activity</string>
+    <string name="perm_battery_rationale">Prevents One UI battery optimization from stopping the bridge and WebDAV server.</string>
+    <string name="perm_storage_title">All files access</string>
+    <string name="perm_storage_rationale">Required for Module 2 (WebDAV network drive) to access Download, DCIM, and S24 storage.</string>
+    <string name="perm_dnd_title">Do Not Disturb access</string>
+    <string name="perm_dnd_rationale">Used for two-way DND / Focus sync between Galaxy S24 and your laptop.</string>
+    <string name="perm_listener_title">Notification access</string>
+    <string name="perm_listener_rationale">Used for incoming call alerts and forwarding 2FA SMS codes to your laptop.</string>
 </resources>

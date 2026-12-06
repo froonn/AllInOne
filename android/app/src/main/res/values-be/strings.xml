@@ -1,0 +1,62 @@
+<resources>
+    <string name="app_name">AllInOne</string>
+
+    <!-- Hub -->
+    <string name="hub_settings_cd">Налады</string>
+    <string name="hub_section_tools">Інструменты</string>
+    <string name="hub_tool_ready">Гатовы</string>
+    <string name="hub_empty_title">Каркас гатовы да падключэння модуляў</string>
+    <string name="hub_empty_body">Новыя інструменты (Метро, Мост і WebDAV, Буфер абмену і інш.) падключаюцца як незалежныя плагіны і аўтаматычна з\'яўляюцца ў гэтай сетцы.</string>
+    <string name="hub_empty_action">Праверыць тэму і дазволы</string>
+
+    <!-- Bridge Hero Banner -->
+    <string name="bridge_banner_title_unavailable">Сеткавы мост</string>
+    <string name="bridge_banner_subtitle_unavailable">TLS 1.3 · WebDAV · WebSocket — падключаецца на Этапе 2</string>
+    <string name="bridge_banner_status_pending">Этап 2</string>
+    <string name="bridge_banner_title_off">Мост выключаны</string>
+    <string name="bridge_banner_subtitle_off">Порт %1$d · WebDAV і сінхранізацыя на паўзе</string>
+    <string name="bridge_banner_status_off">Выкл</string>
+    <string name="bridge_banner_action_start">Уключыць</string>
+    <string name="bridge_banner_action_stop">Выкл</string>
+    <string name="bridge_banner_title_active">Мост актыўны</string>
+    <string name="bridge_transport_usb">USB</string>
+    <string name="bridge_transport_wifi">Wi-Fi</string>
+    <string name="bridge_transport_wireguard">WireGuard</string>
+    <string name="bridge_transport_waiting">Чаканне ПК</string>
+    <string name="bridge_latency_ms">%1$d мс</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Налады</string>
+    <string name="settings_section_appearance">Знешні выгляд</string>
+    <string name="settings_theme_system">Сістэма</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Цёмная</string>
+    <string name="settings_dynamic_color_title">Дынамічныя колеры</string>
+    <string name="settings_dynamic_color_subtitle">Material You пад шпалеры Galaxy S24</string>
+    <string name="settings_amoled_title">AMOLED чорны</string>
+    <string name="settings_amoled_subtitle">Чыста чорны фон #000000 у цёмнай тэме</string>
+
+    <string name="settings_section_language">Мова</string>
+    <string name="settings_language_label">Мова праграмы</string>
+    <string name="settings_language_system">Сістэмная</string>
+    <string name="settings_language_ru">Русский</string>
+    <string name="settings_language_be">Беларуская</string>
+    <string name="settings_language_en">English</string>
+
+    <string name="settings_section_hub_modules">Модулі на хабе</string>
+    <string name="settings_section_permissions">Стан сістэмы і дазволы</string>
+    <string name="settings_permission_granted">Выдадзена</string>
+    <string name="settings_permission_open">Адкрыць</string>
+
+    <!-- Permissions -->
+    <string name="perm_notifications_title">Апавяшчэнні</string>
+    <string name="perm_notifications_rationale">Патрэбны для статусу фонавага моста, напамінаў пра праязны метро і ўваходных файлаў.</string>
+    <string name="perm_battery_title">Праца ў фоне без абмежаванняў</string>
+    <string name="perm_battery_rationale">Абараняе сервер моста і WebDAV ад спынення аптымізацыяй батарэі One UI.</string>
+    <string name="perm_storage_title">Доступ да ўсіх файлаў</string>
+    <string name="perm_storage_rationale">Патрэбны для Модуля 2 (сеткавы дыск WebDAV) — доступ да Download, DCIM і памяці S24.</string>
+    <string name="perm_dnd_title">Доступ да «Не турбаваць»</string>
+    <string name="perm_dnd_rationale">Патрэбны для двухбаковай сінхранізацыі DND / Focus паміж S24 і ноўтбукам.</string>
+    <string name="perm_listener_title">Чытанне апавяшчэнняў</string>
+    <string name="perm_listener_rationale">Патрэбна для паведамленняў пра званкі і перасылкі 2FA SMS-кодаў на ноўтбук.</string>
+</resources>

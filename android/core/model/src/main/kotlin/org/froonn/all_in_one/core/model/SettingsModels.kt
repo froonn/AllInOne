@@ -6,6 +6,23 @@ enum class ThemeMode {
     DARK,
 }
 
+enum class AppLanguage(val languageTag: String?) {
+    SYSTEM(null),
+    RUSSIAN("ru"),
+    BELARUSIAN("be"),
+    ENGLISH("en");
+
+    companion object {
+        fun fromTag(tag: String?): AppLanguage = when {
+            tag.isNullOrBlank() -> SYSTEM
+            tag.startsWith("ru", ignoreCase = true) -> RUSSIAN
+            tag.startsWith("be", ignoreCase = true) -> BELARUSIAN
+            tag.startsWith("en", ignoreCase = true) -> ENGLISH
+            else -> SYSTEM
+        }
+    }
+}
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,

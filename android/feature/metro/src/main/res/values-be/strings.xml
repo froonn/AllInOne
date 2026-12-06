@@ -1,0 +1,69 @@
+<resources>
+    <string name="metro_widget_label">Праязны метро</string>
+    <string name="metro_widget_description">Астатак паездак і тэрмін дзеяння карты Мінскага метрапалітэна</string>
+
+    <string name="metro_feature_title">Метро</string>
+    <string name="metro_screen_title">Праязны метро</string>
+    <string name="metro_add_card_cd">Дадаць карту</string>
+    <string name="metro_refresh_cd">Абнавіць астатак</string>
+    <string name="metro_edit_cd">Рэдагаваць карту</string>
+    <string name="metro_delete_cd">Выдаліць карту</string>
+
+    <string name="metro_no_cards">Няма карт</string>
+    <string name="metro_tap_to_add">Націсніце, каб дадаць</string>
+    <string name="metro_tap_refresh">Націсніце ↻ для праверкі</string>
+    <string name="metro_status_unchecked">Не правяралася</string>
+    <string name="metro_status_not_found">Не знойдзена</string>
+    <string name="metro_status_low_trips">Мала паездак</string>
+    <string name="metro_status_active">Актуальна</string>
+    <string name="metro_headline_no_data">Няма даных</string>
+    <string name="metro_headline_not_found">Карта не знойдзена</string>
+    <string name="metro_headline_received">Даныя атрыманы</string>
+    <string name="metro_headline_active">Актыўны</string>
+    <string name="metro_valid_until_short">да %1$s</string>
+    <string name="metro_valid_until_full">Дзейнічае да %1$s</string>
+    <string name="metro_updated_short">абн. %1$s</string>
+    <string name="metro_updated_full">Абноўлена %1$s</string>
+    <string name="metro_time_today">сёння ў %1$s</string>
+    <string name="metro_time_yesterday">учора ў %1$s</string>
+    <string name="metro_time_date">%1$s у %2$s</string>
+
+    <string name="metro_offline_cached_title">Паказаны афлайн-кэш</string>
+    <string name="metro_offline_failed_title">Не ўдалося абнавіць</string>
+    <string name="metro_ok">Добра</string>
+
+    <string name="metro_section_details">Дэталі па карце</string>
+    <string name="metro_section_background">Фон і апавяшчэнні</string>
+    <string name="metro_api_language_label">Мова адказу metropoliten.by</string>
+    <string name="metro_auto_refresh_label">Фонавае аўтаабнаўленне</string>
+    <string name="metro_low_threshold_label">Напамінаць пры астатку</string>
+    <string name="metro_option_off">Выкл</string>
+    <string name="metro_option_hours">%1$d гадз</string>
+    <string name="metro_option_lte">≤ %1$d</string>
+
+    <string name="metro_empty_title">Дадайце праязны Мінскага метро</string>
+    <string name="metro_empty_body">Увядзіце 16 лічбаў з карты — астатак паездак і тэрмін дзеяння захоўваюцца ў афлайн-кэш і даступныя прама ў метро без сеткі.</string>
+    <string name="metro_empty_cta">Дадаць карту</string>
+
+    <string name="metro_editor_title_new">Новая карта метро</string>
+    <string name="metro_editor_title_edit">Рэдагаваць карту</string>
+    <string name="metro_editor_name_label">Назва (напрыклад, Асноўная)</string>
+    <string name="metro_editor_number_label">Нумар карты</string>
+    <string name="metro_editor_cancel">Адмена</string>
+    <string name="metro_editor_save">Захаваць</string>
+
+    <string name="metro_widget_add_card">Дадайце карту</string>
+    <string name="metro_widget_tap_refresh">Націсніце ↻</string>
+
+    <string name="metro_notif_channel_name">Праязны метро</string>
+    <string name="metro_notif_channel_desc">Напаміны пра малы астатак паездак на карце Мінскага метрапалітэна</string>
+    <string name="metro_notif_title">Праязны «%1$s»</string>
+    <string name="metro_notif_body">Засталося %1$s%2$s</string>
+
+    <plurals name="metro_trips_count">
+        <item quantity="one">%d паездка</item>
+        <item quantity="few">%d паездкі</item>
+        <item quantity="many">%d паездак</item>
+        <item quantity="other">%d паездак</item>
+    </plurals>
+</resources>

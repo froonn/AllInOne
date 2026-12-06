@@ -37,13 +37,15 @@ import androidx.compose.ui.unit.dp
 import org.froonn.all_in_one.core.model.HubCardSummary
 import org.froonn.all_in_one.core.model.QuickActionKind
 import org.froonn.all_in_one.core.model.StatusTone
+import org.froonn.all_in_one.core.model.UiText
+import org.froonn.all_in_one.core.ui.text.asString
 import org.froonn.all_in_one.core.ui.theme.AllInOneThemeTokens
 import org.froonn.all_in_one.core.ui.theme.AppMotion
 import org.froonn.all_in_one.core.ui.theme.tabular
 
 @Composable
 fun BentoToolCard(
-    title: String,
+    title: UiText,
     icon: ImageVector,
     summary: HubCardSummary,
     onClick: () -> Unit,
@@ -52,6 +54,8 @@ fun BentoToolCard(
 ) {
     val statusPair = AllInOneThemeTokens.statusColors.forTone(summary.status)
     val haptic = LocalHapticFeedback.current
+    val headlineText = summary.headline.asString()
+    val subtitleText = summary.subtitle?.asString()
 
     Surface(
         onClick = onClick,
@@ -103,7 +107,7 @@ fun BentoToolCard(
                         } else {
                             Icon(
                                 imageVector = quickAction.kind.toIcon(),
-                                contentDescription = quickAction.contentDescription,
+                                contentDescription = quickAction.contentDescription.asString(),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -122,7 +126,7 @@ fun BentoToolCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             Text(
-                text = title,
+                text = title.asString(),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -133,7 +137,7 @@ fun BentoToolCard(
 
             if (AppMotion.ENABLE_TRANSITIONS) {
                 AnimatedContent(
-                    targetState = summary.headline,
+                    targetState = headlineText,
                     label = "tool_headline",
                 ) { headline ->
                     Text(
@@ -146,7 +150,7 @@ fun BentoToolCard(
                 }
             } else {
                 Text(
-                    text = summary.headline,
+                    text = headlineText,
                     style = MaterialTheme.typography.titleLarge.tabular(),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -154,10 +158,10 @@ fun BentoToolCard(
                 )
             }
 
-            if (!summary.subtitle.isNullOrBlank()) {
+            if (!subtitleText.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = summary.subtitle.orEmpty(),
+                    text = subtitleText,
                     style = MaterialTheme.typography.bodySmall.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

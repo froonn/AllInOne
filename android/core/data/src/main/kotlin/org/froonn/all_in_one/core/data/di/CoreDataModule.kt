@@ -4,6 +4,8 @@ import org.froonn.all_in_one.core.common.DefaultDispatcherProvider
 import org.froonn.all_in_one.core.common.DispatcherProvider
 import org.froonn.all_in_one.core.common.SystemTimeProvider
 import org.froonn.all_in_one.core.common.TimeProvider
+import org.froonn.all_in_one.core.data.locale.AndroidAppLocaleManager
+import org.froonn.all_in_one.core.data.locale.AppLocaleManager
 import org.froonn.all_in_one.core.data.permissions.AndroidPermissionInspector
 import org.froonn.all_in_one.core.data.permissions.SystemPermissionInspector
 import org.froonn.all_in_one.core.data.settings.AppSettingsRepository
@@ -16,4 +18,5 @@ val coreDataModule = module {
     single<TimeProvider> { SystemTimeProvider() }
     single<AppSettingsRepository> { DataStoreAppSettingsRepository(androidContext()) }
     single<SystemPermissionInspector> { AndroidPermissionInspector(androidContext()) }
+    single<AppLocaleManager> { AndroidAppLocaleManager(androidContext()) }
 }

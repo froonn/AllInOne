@@ -27,6 +27,7 @@ import org.froonn.all_in_one.core.model.FeatureMetadata
 import org.froonn.all_in_one.core.model.HubCardSummary
 import org.froonn.all_in_one.core.model.StatusTone
 import org.froonn.all_in_one.core.model.ThemeMode
+import org.froonn.all_in_one.core.model.UiText
 import org.froonn.all_in_one.core.ui.plugin.FeaturePlugin
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -59,21 +60,21 @@ class HubViewModelTest {
         val bridgeController = FakeBridgeController()
         val metroPlugin = FakePlugin(
             id = "metro",
-            title = "Метро",
+            title = "Metro",
             defaultOrder = 10,
-            initialHeadline = "14 поездок",
+            initialHeadline = "14 trips",
         )
         val bridgePlugin = FakePlugin(
             id = "bridge",
-            title = "Мост",
+            title = "Bridge",
             defaultOrder = 20,
             initialHeadline = "Wi-Fi",
         )
         val hiddenPlugin = FakePlugin(
             id = "hidden",
-            title = "Скрытый",
+            title = "Hidden",
             defaultOrder = 5,
-            initialHeadline = "Нет",
+            initialHeadline = "Off",
         )
 
         val viewModel = HubViewModel(
@@ -83,7 +84,6 @@ class HubViewModelTest {
         )
 
         viewModel.uiState.test {
-            // Skip initial empty state if emitted before combine resolves
             var latest = awaitItem()
             if (latest.tools.isEmpty()) {
                 latest = awaitItem()
@@ -96,9 +96,12 @@ class HubViewModelTest {
             viewModel.onToolQuickAction(FeatureId("metro"))
             assertEquals(1, metroPlugin.quickActionCalls)
 
-            metroPlugin.summaryFlow.value = HubCardSummary(headline = "13 поездок", status = StatusTone.ACTIVE)
+            metroPlugin.summaryFlow.value = HubCardSummary(
+                headline = UiText.Plain("13 trips"),
+                status = StatusTone.ACTIVE,
+            )
             val updated = awaitItem()
-            assertEquals("13 поездок", updated.tools.last().summary.headline)
+            assertEquals(UiText.Plain("13 trips"), updated.tools.last().summary.headline)
 
             cancelAndIgnoreRemainingEvents()
         }
@@ -113,13 +116,13 @@ private class FakePlugin(
 ) : FeaturePlugin {
     override val metadata = FeatureMetadata(
         id = FeatureId(id),
-        title = title,
+        title = UiText.Plain(title),
         category = FeatureCategory.UTILITY,
         defaultOrder = defaultOrder,
     )
     override val icon = if (id == "metro") Icons.Rounded.DirectionsSubway else Icons.Rounded.Hub
 
-    val summaryFlow = MutableStateFlow(HubCardSummary(headline = initialHeadline))
+    val summaryFlow = MutableStateFlow(HubCardSummary(headline = UiText.Plain(initialHeadline)))
     var quickActionCalls = 0
 
     override fun observeHubSummary(): StateFlow<HubCardSummary> = summaryFlow.asStateFlow()

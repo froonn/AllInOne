@@ -1,0 +1,69 @@
+<resources>
+    <string name="metro_widget_label">Проездной метро</string>
+    <string name="metro_widget_description">Остаток поездок и срок действия карты Минского метрополитена</string>
+
+    <string name="metro_feature_title">Метро</string>
+    <string name="metro_screen_title">Проездной метро</string>
+    <string name="metro_add_card_cd">Добавить карту</string>
+    <string name="metro_refresh_cd">Обновить остаток</string>
+    <string name="metro_edit_cd">Редактировать карту</string>
+    <string name="metro_delete_cd">Удалить карту</string>
+
+    <string name="metro_no_cards">Нет карт</string>
+    <string name="metro_tap_to_add">Нажмите, чтобы добавить</string>
+    <string name="metro_tap_refresh">Нажмите ↻ для проверки</string>
+    <string name="metro_status_unchecked">Не проверялась</string>
+    <string name="metro_status_not_found">Не найдена</string>
+    <string name="metro_status_low_trips">Мало поездок</string>
+    <string name="metro_status_active">Актуально</string>
+    <string name="metro_headline_no_data">Нет данных</string>
+    <string name="metro_headline_not_found">Карта не найдена</string>
+    <string name="metro_headline_received">Данные получены</string>
+    <string name="metro_headline_active">Активен</string>
+    <string name="metro_valid_until_short">до %1$s</string>
+    <string name="metro_valid_until_full">Действует до %1$s</string>
+    <string name="metro_updated_short">обн. %1$s</string>
+    <string name="metro_updated_full">Обновлено %1$s</string>
+    <string name="metro_time_today">сегодня в %1$s</string>
+    <string name="metro_time_yesterday">вчера в %1$s</string>
+    <string name="metro_time_date">%1$s в %2$s</string>
+
+    <string name="metro_offline_cached_title">Показан оффлайн-кэш</string>
+    <string name="metro_offline_failed_title">Не удалось обновить</string>
+    <string name="metro_ok">Ок</string>
+
+    <string name="metro_section_details">Детали по карте</string>
+    <string name="metro_section_background">Фон и уведомления</string>
+    <string name="metro_api_language_label">Язык ответа metropoliten.by</string>
+    <string name="metro_auto_refresh_label">Фоновое автообновление</string>
+    <string name="metro_low_threshold_label">Напоминать при остатке</string>
+    <string name="metro_option_off">Выкл</string>
+    <string name="metro_option_hours">%1$d ч</string>
+    <string name="metro_option_lte">≤ %1$d</string>
+
+    <string name="metro_empty_title">Добавьте проездной Минского метро</string>
+    <string name="metro_empty_body">Введите 16 цифр с карты — остаток поездок и срок действия сохраняются в оффлайн-кэш и доступны прямо в метро без сети.</string>
+    <string name="metro_empty_cta">Добавить карту</string>
+
+    <string name="metro_editor_title_new">Новая карта метро</string>
+    <string name="metro_editor_title_edit">Редактировать карту</string>
+    <string name="metro_editor_name_label">Название (например, Основная)</string>
+    <string name="metro_editor_number_label">Номер карты</string>
+    <string name="metro_editor_cancel">Отмена</string>
+    <string name="metro_editor_save">Сохранить</string>
+
+    <string name="metro_widget_add_card">Добавьте карту</string>
+    <string name="metro_widget_tap_refresh">Нажмите ↻</string>
+
+    <string name="metro_notif_channel_name">Проездной метро</string>
+    <string name="metro_notif_channel_desc">Напоминания о малом остатке поездок на карте Минского метрополитена</string>
+    <string name="metro_notif_title">Проездной «%1$s»</string>
+    <string name="metro_notif_body">Осталось %1$s%2$s</string>
+
+    <plurals name="metro_trips_count">
+        <item quantity="one">%d поездка</item>
+        <item quantity="few">%d поездки</item>
+        <item quantity="many">%d поездок</item>
+        <item quantity="other">%d поездок</item>
+    </plurals>
+</resources>

@@ -24,10 +24,10 @@ import org.froonn.all_in_one.core.model.HubCardSummary
 import org.froonn.all_in_one.core.model.QuickActionKind
 import org.froonn.all_in_one.core.model.QuickActionState
 import org.froonn.all_in_one.core.model.StatusTone
+import org.froonn.all_in_one.core.model.UiText
 import org.froonn.all_in_one.core.ui.plugin.FeaturePlugin
 import org.froonn.all_in_one.feature.metro.data.MetroRepository
 import org.froonn.all_in_one.feature.metro.model.MetroStorageState
-import org.froonn.all_in_one.feature.metro.model.formatTripsCountRu
 import org.froonn.all_in_one.feature.metro.ui.MetroScreen
 import org.froonn.all_in_one.feature.metro.ui.MetroTimeFormatter
 import org.froonn.all_in_one.feature.metro.ui.MetroViewModel
@@ -45,7 +45,7 @@ class MetroFeaturePlugin(
 
     override val metadata = FeatureMetadata(
         id = FeatureId("metro"),
-        title = "Метро",
+        title = UiText.Res(R.string.metro_feature_title),
         category = FeatureCategory.UTILITY,
         cardSize = HubCardSize.COMPACT,
         defaultOrder = 10,
@@ -62,7 +62,10 @@ class MetroFeaturePlugin(
     }.stateIn(
         scope = scope,
         started = SharingStarted.Eagerly,
-        initialValue = HubCardSummary(headline = "Нет карт", subtitle = "Нажмите, чтобы добавить"),
+        initialValue = HubCardSummary(
+            headline = UiText.Res(R.string.metro_no_cards),
+            subtitle = UiText.Res(R.string.metro_tap_to_add),
+        ),
     )
 
     override fun observeHubSummary(): StateFlow<HubCardSummary> = hubSummary
@@ -97,21 +100,21 @@ class MetroFeaturePlugin(
 private fun MetroStorageState.toHubSummary(isBusy: Boolean): HubCardSummary {
     val primary = cards.firstOrNull()
         ?: return HubCardSummary(
-            headline = "Нет карт",
-            subtitle = "Нажмите, чтобы добавить",
+            headline = UiText.Res(R.string.metro_no_cards),
+            subtitle = UiText.Res(R.string.metro_tap_to_add),
             status = StatusTone.NEUTRAL,
         )
 
     val quickAction = QuickActionState(
         kind = QuickActionKind.REFRESH,
-        contentDescription = "Обновить проездной",
+        contentDescription = UiText.Res(R.string.metro_refresh_cd),
         isBusy = isBusy,
     )
 
     val cache = primary.cache
         ?: return HubCardSummary(
-            headline = primary.name,
-            subtitle = "Нажмите ↻ для проверки",
+            headline = UiText.Plain(primary.name),
+            subtitle = UiText.Res(R.string.metro_tap_refresh),
             status = StatusTone.INFO,
             quickAction = quickAction,
         )
@@ -119,8 +122,8 @@ private fun MetroStorageState.toHubSummary(isBusy: Boolean): HubCardSummary {
     val time = MetroTimeFormatter.formatShort(cache.updatedAtMillis)
     if (!cache.cardFound) {
         return HubCardSummary(
-            headline = "Не найдена",
-            subtitle = "Обн. $time",
+            headline = UiText.Res(R.string.metro_status_not_found),
+            subtitle = UiText.Res(R.string.metro_updated_short, listOf(time)),
             status = StatusTone.ERROR,
             quickAction = quickAction,
         )
@@ -133,20 +136,21 @@ private fun MetroStorageState.toHubSummary(isBusy: Boolean): HubCardSummary {
         } else {
             StatusTone.ACTIVE
         }
-        val subtitle = buildString {
-            cache.validUntil?.let { append("до $it · ") }
-            append(time)
+        val subtitleParts = buildList {
+            cache.validUntil?.let { add(UiText.Res(R.string.metro_valid_until_short, listOf(it))) }
+            add(UiText.Plain(time))
         }
         HubCardSummary(
-            headline = formatTripsCountRu(trips),
-            subtitle = subtitle,
+            headline = UiText.Plural(R.plurals.metro_trips_count, trips),
+            subtitle = UiText.Composite(subtitleParts, separator = " · "),
             status = tone,
             quickAction = quickAction,
         )
     } else {
         HubCardSummary(
-            headline = cache.validUntil?.let { "до $it" } ?: "Активен",
-            subtitle = "Обн. $time",
+            headline = cache.validUntil?.let { UiText.Res(R.string.metro_valid_until_short, listOf(it)) }
+                ?: UiText.Res(R.string.metro_headline_active),
+            subtitle = UiText.Res(R.string.metro_updated_short, listOf(time)),
             status = StatusTone.ACTIVE,
             quickAction = quickAction,
         )

@@ -12,8 +12,10 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.froonn.all_in_one.core.data.locale.AppLocaleManager
 import org.froonn.all_in_one.core.data.permissions.SystemPermissionInspector
 import org.froonn.all_in_one.core.data.settings.AppSettingsRepository
+import org.froonn.all_in_one.core.model.AppLanguage
 import org.froonn.all_in_one.core.model.AppSettings
 import org.froonn.all_in_one.core.model.FeatureId
 import org.froonn.all_in_one.core.model.PermissionRequirement
@@ -42,18 +44,21 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun updatesThemePreferencesAndRefreshesPermissions() = runTest {
+    fun updatesThemeLanguageAndRefreshesPermissions() = runTest {
         val repo = InMemorySettingsRepo()
         val inspector = FakePermissionInspector(granted = mutableSetOf(SystemPermissionId.POST_NOTIFICATIONS))
+        val localeManager = FakeLocaleManager()
 
         val viewModel = SettingsViewModel(
             plugins = emptyList(),
             settingsRepository = repo,
             permissionInspector = inspector,
+            localeManager = localeManager,
         )
 
         viewModel.uiState.test {
             val initial = awaitItem()
+            assertEquals(AppLanguage.SYSTEM, initial.currentLanguage)
             assertTrue(
                 initial.permissions
                     .first { it.requirement.id == SystemPermissionId.POST_NOTIFICATIONS }
@@ -62,17 +67,20 @@ class SettingsViewModelTest {
 
             viewModel.setThemeMode(ThemeMode.DARK)
             viewModel.setAmoledBlack(true)
+            viewModel.setAppLanguage(AppLanguage.ENGLISH)
             advanceUntilIdle()
 
             var updated = awaitItem()
-            while (!updated.settings.amoledBlack) {
+            while (!updated.settings.amoledBlack || updated.currentLanguage != AppLanguage.ENGLISH) {
                 updated = awaitItem()
             }
             assertEquals(ThemeMode.DARK, updated.settings.themeMode)
             assertTrue(updated.settings.amoledBlack)
+            assertEquals(AppLanguage.ENGLISH, updated.currentLanguage)
+            assertEquals(AppLanguage.ENGLISH, localeManager.current)
 
             inspector.granted += SystemPermissionId.MANAGE_EXTERNAL_STORAGE
-            viewModel.refreshPermissions()
+            viewModel.refreshSystemState()
             advanceUntilIdle()
 
             val refreshed = awaitItem()
@@ -121,4 +129,12 @@ private class FakePermissionInspector(
         PermissionStatus(requirement, requirement.id in granted)
 
     override fun createSettingsIntent(id: SystemPermissionId): Intent = Intent()
+}
+
+private class FakeLocaleManager : AppLocaleManager {
+    var current: AppLanguage = AppLanguage.SYSTEM
+    override fun getCurrentLanguage(): AppLanguage = current
+    override fun setLanguage(language: AppLanguage) {
+        current = language
+    }
 }

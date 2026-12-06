@@ -29,6 +29,7 @@ val appModule = module {
             plugins = getAll<FeaturePlugin>(),
             settingsRepository = get(),
             permissionInspector = get(),
+            localeManager = get(),
         )
     }
 }
