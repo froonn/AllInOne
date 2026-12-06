@@ -22,6 +22,11 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "All-In-One"
+rootProject.name = "AllInOne"
+
 include(":app")
- 
+include(":core:model")
+include(":core:common")
+include(":core:bridge-api")
+include(":core:data")
+include(":core:ui")

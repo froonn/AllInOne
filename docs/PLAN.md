@@ -25,12 +25,12 @@
 ## 2. Этап 0 — Подготовка базового каркаса
 
 - [x] Инициализировать git-репозиторий в `/home/froonn/Projects/AllInOne` (монорепозиторий: `android/`, `gnome/`, `docs/`, позже `macos/`).
-- [ ] Почистить `android/app/src/main/AndroidManifest.xml`:
+- [x] Почистить `android/app/src/main/AndroidManifest.xml`:
   - убрать неиспользуемые разрешения локации (сейчас там ещё и опечатка `android.android.permission.ACCESS_FINE_LOCATION`);
-  - добавить базовые разрешения: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `MANAGE_EXTERNAL_STORAGE`, `ACCESS_NOTIFICATION_POLICY` *(для Модуля 7 — DND)*, `READ_PHONE_STATE` *(опционально для звонков)* + `NotificationListenerService`.
-- [ ] Сделать базовый каркас приложения:
-  - экран-хаб «Инструменты» с карточками доступных модулей и их живым статусом (например: *«Диск: выкл»*, *«Метро: осталось N поездок»*);
-  - общий экран настроек.
+  - добавить базовые разрешения: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` *(остальные разрешения — `MANAGE_EXTERNAL_STORAGE`, `ACCESS_NOTIFICATION_POLICY`, `NotificationListenerService` — добавляются в соответствующих модулях)*.
+- [x] Сделать базовый каркас приложения:
+  - экран-хаб «Инструменты» с Bento-сеткой модулей, `LiveBridgeHeroBanner` и реестром `FeaturePlugin`;
+  - общий экран настроек (темы, Dynamic Color, AMOLED чёрный, центр разрешений).
 
 ---
 

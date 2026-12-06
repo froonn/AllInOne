@@ -5,7 +5,7 @@
 /local.properties
 local.properties
 .DS_Store
-/build/
+build/
 /captures/
 .externalNativeBuild/
 .cxx/

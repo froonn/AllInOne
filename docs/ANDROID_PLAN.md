@@ -426,11 +426,11 @@ sequenceDiagram
 ## 6. Пошаговый план реализации
 
 ### Этап 0 — Фундамент, Multi-Module и Design System *(~1–2 вечера)*
-- [ ] Настроить многомодульную структуру в `android/settings.gradle.kts`: `:app`, `:core:model`, `:core:common`, `:core:data`, `:core:ui`, `:core:bridge-api`.
-- [ ] Обновить `android/gradle/libs.versions.toml`: добавить Koin 4, Navigation Compose, `kotlinx-serialization`, DataStore, Coroutines/Turbine.
-- [ ] Почистить `android/app/src/main/AndroidManifest.xml`: убрать ошибочные разрешения локации, добавить `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `POST_NOTIFICATIONS`.
-- [ ] Реализовать `:core:ui` (`AllInOneTheme` с Dynamic Color + AMOLED Dark + `LocalStatusColors`, `BentoToolCard`, `StatusPill`, `AllInOneScaffold`, `SectionCard`).
-- [ ] Реализовать `FeaturePlugin` registry, `HubScreen` (Bento-сетка), `SettingsScreen` (тема + чеклист разрешений) и подключить Koin в `AllInOneApp`.
+- [x] Настроить многомодульную структуру в `android/settings.gradle.kts`: `:app`, `:core:model`, `:core:common`, `:core:data`, `:core:ui`, `:core:bridge-api`.
+- [x] Обновить `android/gradle/libs.versions.toml`: добавить Koin 4, Navigation Compose, `kotlinx-serialization`, DataStore, Coroutines/Turbine.
+- [x] Почистить `android/app/src/main/AndroidManifest.xml`: убрать ошибочные разрешения локации, добавить `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`.
+- [x] Реализовать `:core:ui` (`AllInOneTheme` с Dynamic Color + AMOLED Dark + `LocalStatusColors`, `BentoToolCard`, `StatusPill`, `AllInOneScaffold`, `SectionCard`).
+- [x] Реализовать `FeaturePlugin` registry, `HubScreen` (Bento-сетка), `SettingsScreen` (тема + чеклист разрешений) и подключить Koin в `AllInOneApp`.
 - **DoD:** приложение собирается (`./gradlew testDebugUnitTest assembleDebug`), запускается на S24, отображает хаб, переключает светлую/тёмную/AMOLED темы.
 
 ### Этап 1 — Модуль 1: Минский метрополитен (`:feature:metro`) *(~1–2 вечера)*
