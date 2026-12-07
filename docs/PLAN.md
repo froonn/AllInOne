@@ -133,6 +133,14 @@
   - **Состояние VPS:** статус WireGuard-туннеля, uptime, место на диске и загрузка; кнопка перезапуска сервисов (`systemctl restart` из белого списка) через SSH-ключ или маленький API на VPS поверх WireGuard;
   - виджет Glance «Статус» и плитка Quick Settings; кэш последнего состояния на случай, когда ПК недоступен.
 
+- [ ] **Модуль 9 — Синхронизация папок с Google Drive (`feature/drivesync`):**
+  *Автономный модуль (не зависит от Ktor-моста и `WSS /ws`): свой лёгкий аналог `DriveSync` / `FolderSync` без рекламы, лимитов на число папок и без root — в первую очередь для локального хранилища заметок Obsidian (`/storage/emulated/0/Documents/ObsidianNotes`) в паре с `rclone bisync` на ПК (Linux / macOS).*
+  - **Авторизация Google OAuth 2.0 (PKCE):** собственный Google Cloud клиент (`Google Drive API v3`), хранение `access_token` / `refresh_token` в зашифрованном хранилище (`Android Keystore` + AES-GCM).
+  - **Пары синхронизации (`SyncPair`):** локальная папка (`MANAGE_EXTERNAL_STORAGE`, общее разрешение с Модулем 2) ↔ папка в Google Drive (`folderId`); режимы `Two-way`, `Upload only`, `Download only`; glob-фильтры исключений (`.obsidian/workspace*.json`, `.obsidian/cache/**`, `.idea/**`, `.DS_Store` и т.п.).
+  - **Инкрементальный синк по дельтам:** локальная база состояния (`relativePath`, `driveFileId`, `md5Checksum`, `mtime`, `startPageToken`) + запрос **`changes.list`** в Google Drive API v3 (1 лёгкий запрос вместо полного обхода диска), потоковая загрузка/скачивание (`resumable upload`) только изменённых файлов.
+  - **Безопасные конфликты и отказоустойчивость:** при одновременной правке на ПК и S24 сохраняются обе версии (`<name>.conflict-<timestamp>.<ext>` + уведомление), режим **Dry-run** (просмотр плана изменений до записи) и мягкое удаление в корзину Google Drive / `.trash` по выбору.
+  - **Триггеры и UI:** периодический `WorkManager` (с опцией «Только по Wi-Fi»), опциональный `FileObserver` с дебаунсом `3–5 с` для автовыгрузки правок из Obsidian, кнопка ручного запуска, **Quick Settings Tile**, виджет Glance и журнал последних синхронизаций.
+
 ### Идеи «на потом»
 - [ ] **Отправка Wi-Fi в 1 клик** *(полуавтоматически, так как Android без root и macOS Keychain не позволяют фоновую автосинхронизацию паролей)*: ПК → S24 через системный диалог `ACTION_WIFI_ADD_NETWORKS`; S24 → ПК через разбор системного Wi-Fi QR-кода (`WIFI:S:...;P:...;;`) с автоподключением на ноутбуке (`nmcli` / `networksetup`).
 - [ ] Автосинхронизация фото/скриншотов на ПК, автоблокировка ПК по пропаже S24 из сети, тоннель localhost, уведомления от CI, телефон как вебкамера.

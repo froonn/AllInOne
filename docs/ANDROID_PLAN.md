@@ -36,7 +36,8 @@ android/
     ├── scan/                 # (Модуль 5) Сканер документов на ПК
     ├── remote/               # (Модуль 6) Пульт презентаций/медиа + «Найти телефон»
     ├── notifications/        # (Модуль 7) Звонки, DND, 2FA SMS
-    └── status/               # (Модуль 8) Телеметрия ноутбука, управление asusctl, статус VPS
+    ├── status/               # (Модуль 8) Телеметрия ноутбука, управление asusctl, статус VPS
+    └── drivesync/            # (Модуль 9) Двусторонняя синхронизация папок с Google Drive (аналог DriveSync/FolderSync)
 ```
 
 ### Граф зависимостей
@@ -456,7 +457,7 @@ sequenceDiagram
 - [ ] Покрыть `WebDavEngine` JVM-тестами: path traversal, кириллица и пробелы в именах, `Range`-запросы, `LOCK`/`UNLOCK`, фильтрация AppleDouble, `PROPFIND` XML.
 - **DoD:** диск монтируется в Fedora GNOME Files (`gio mount`) и `rclone mount`, видео воспроизводится с перемоткой, крупные файлы (1+ ГБ) копируются в обе стороны без роста RAM.
 
-### Этап 4 — Инкрементальное расширение (Модули 3–8) *(по одному модулю, каждый как независимый `:feature:*`)*
+### Этап 4 — Инкрементальное расширение (Модули 3–9) *(по одному модулю, каждый как независимый `:feature:*`)*
 После Этапов 0–3 инфраструктура полностью готова — новые модули добавляются изолированно по шаблону из раздела 3.5:
 1. **`:feature:clipboard` (Модуль 4)** — минимальный тест-драйв `BridgeWsHandler` (самый простой двусторонний модуль поверх `WSS /ws`).
 2. **`:feature:share` (Модуль 3)** — `ShareActivity` (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`), конвертация `HEIC → JPG`, временная веб-страница загрузки через `BridgeRouteContributor`.
@@ -464,6 +465,7 @@ sequenceDiagram
 4. **`:feature:remote` (Модуль 6)** — пульт слайдов/медиа + `BridgeRouteContributor` для `/api/ring` («Найти телефон» поверх беззвучного режима).
 5. **`:feature:status` (Модуль 8)** — приём телеметрии ноутбука по `/ws`, белый список команд `asusctl`/`supergfxctl`, статус VPS, Glance-виджет «Статус».
 6. **`:feature:scan` (Модуль 5)** — быстрая съёмка документа (CameraX / ML Kit Document Scanner) → отправка PDF/JPG на ПК.
+7. **`:feature:drivesync` (Модуль 9)** — собственный аналог `DriveSync` / `FolderSync` (автономный, не зависит от моста ПК): Google OAuth 2.0 (PKCE) + Google Drive API v3 (`changes.list` по `pageToken`, `md5Checksum`, `resumable upload`), пары папок с glob-фильтрами под Obsidian (`/storage/emulated/0/Documents/...` через `MANAGE_EXTERNAL_STORAGE`), сохранение конфликтов без затирания, `WorkManager` + `FileObserver` с дебаунсом, Dry-run, журнал и QS Tile / Glance-виджет.
 
 ---
 
