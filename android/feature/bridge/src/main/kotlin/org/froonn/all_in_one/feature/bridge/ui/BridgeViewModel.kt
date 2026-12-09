@@ -1,5 +1,6 @@
 package org.froonn.all_in_one.feature.bridge.ui
 
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,9 @@ import kotlinx.serialization.json.Json
 import org.froonn.all_in_one.core.bridge.BridgeAccessPolicy
 import org.froonn.all_in_one.core.bridge.BridgeConnectionState
 import org.froonn.all_in_one.core.common.DispatcherProvider
+import org.froonn.all_in_one.core.data.permissions.SystemPermissionInspector
+import org.froonn.all_in_one.core.model.PermissionRequirement
+import org.froonn.all_in_one.core.model.SystemPermissionId
 import org.froonn.all_in_one.feature.bridge.crypto.TlsIdentityManager
 import org.froonn.all_in_one.feature.bridge.data.BridgeSettings
 import org.froonn.all_in_one.feature.bridge.data.BridgeSettingsRepository
@@ -28,7 +32,9 @@ data class BridgeUiState(
     val network: ScannedNetworkState = ScannedNetworkState(wireGuardIp = null, localEndpoints = emptyList()),
     val certSha256: String = "",
     val pairingJson: String = "",
+    val hasStoragePermission: Boolean = false,
     val showQrSheet: Boolean = false,
+    val showRootPickerSheet: Boolean = false,
 )
 
 class BridgeViewModel(
@@ -36,6 +42,7 @@ class BridgeViewModel(
     private val settingsRepository: BridgeSettingsRepository,
     private val identityManager: TlsIdentityManager,
     private val networkScanner: NetworkInterfaceScanner,
+    private val permissionInspector: SystemPermissionInspector,
     private val dispatchers: DispatcherProvider,
 ) : ViewModel() {
 
@@ -46,17 +53,33 @@ class BridgeViewModel(
         val bearerToken: String = "",
     )
 
+    private data class UiOverlayState(
+        val hasStoragePermission: Boolean = false,
+        val showQrSheet: Boolean = false,
+        val showRootPickerSheet: Boolean = false,
+    )
+
+    private val storagePermissionRequirement = PermissionRequirement(
+        id = SystemPermissionId.MANAGE_EXTERNAL_STORAGE,
+        title = "All files access",
+        rationale = "WebDAV network drive",
+    )
+
     private val identityFlow = MutableStateFlow(IdentitySnapshot())
     private val networkFlow = MutableStateFlow(ScannedNetworkState(null, emptyList()))
-    private val showQrSheetFlow = MutableStateFlow(false)
+    private val overlayFlow = MutableStateFlow(
+        UiOverlayState(
+            hasStoragePermission = permissionInspector.check(storagePermissionRequirement).isGranted,
+        ),
+    )
 
     val uiState: StateFlow<BridgeUiState> = combine(
         controller.connectionState,
         settingsRepository.settings,
         networkFlow,
         identityFlow,
-        showQrSheetFlow,
-    ) { connection, settings, network, identity, showQr ->
+        overlayFlow,
+    ) { connection, settings, network, identity, overlay ->
         val pairingJson = if (identity.certSha256.isNotEmpty() && identity.bearerToken.isNotEmpty()) {
             val payload = PairingPayload(
                 device = settings.deviceName,
@@ -77,12 +100,16 @@ class BridgeViewModel(
             network = network,
             certSha256 = identity.certSha256,
             pairingJson = pairingJson,
-            showQrSheet = showQr,
+            hasStoragePermission = overlay.hasStoragePermission,
+            showQrSheet = overlay.showQrSheet,
+            showRootPickerSheet = overlay.showRootPickerSheet,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = BridgeUiState(),
+        initialValue = BridgeUiState(
+            hasStoragePermission = overlayFlow.value.hasStoragePermission,
+        ),
     )
 
     init {
@@ -102,6 +129,14 @@ class BridgeViewModel(
         }
     }
 
+    fun refreshStoragePermission() {
+        val granted = permissionInspector.check(storagePermissionRequirement).isGranted
+        overlayFlow.update { it.copy(hasStoragePermission = granted) }
+    }
+
+    fun createStoragePermissionIntent(): Intent =
+        permissionInspector.createSettingsIntent(SystemPermissionId.MANAGE_EXTERNAL_STORAGE)
+
     fun refreshNetwork() {
         viewModelScope.launch {
             val manualWg = uiState.value.settings.manualWireGuardIp
@@ -114,6 +149,24 @@ class BridgeViewModel(
 
     fun toggleBridge(enabled: Boolean) {
         if (enabled) controller.start() else controller.stop()
+    }
+
+    fun setWebDavEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setWebDavEnabled(enabled)
+        }
+    }
+
+    fun setWebDavRootPath(path: String) {
+        viewModelScope.launch {
+            settingsRepository.setWebDavRootPath(path)
+        }
+    }
+
+    fun setFilterMacOsMetadata(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setFilterMacOsMetadata(enabled)
+        }
     }
 
     fun setAccessPolicy(policy: BridgeAccessPolicy) {
@@ -134,11 +187,19 @@ class BridgeViewModel(
 
     fun openQrSheet() {
         refreshNetwork()
-        showQrSheetFlow.value = true
+        overlayFlow.update { it.copy(showQrSheet = true) }
     }
 
     fun dismissQrSheet() {
-        showQrSheetFlow.value = false
+        overlayFlow.update { it.copy(showQrSheet = false) }
+    }
+
+    fun openRootPickerSheet() {
+        overlayFlow.update { it.copy(showRootPickerSheet = true) }
+    }
+
+    fun dismissRootPickerSheet() {
+        overlayFlow.update { it.copy(showRootPickerSheet = false) }
     }
 
     fun rotateToken() {

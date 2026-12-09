@@ -17,10 +17,30 @@ import kotlinx.coroutines.flow.map
 import org.froonn.all_in_one.core.bridge.BridgeAccessPolicy
 import org.froonn.all_in_one.core.bridge.DEFAULT_BRIDGE_PORT
 
+const val DEFAULT_WEBDAV_ROOT_PATH = "/storage/emulated/0"
+
+enum class WebDavRootPreset(val path: String) {
+    INTERNAL_STORAGE(DEFAULT_WEBDAV_ROOT_PATH),
+    DOWNLOAD("$DEFAULT_WEBDAV_ROOT_PATH/Download"),
+    DCIM("$DEFAULT_WEBDAV_ROOT_PATH/DCIM"),
+    DOCUMENTS("$DEFAULT_WEBDAV_ROOT_PATH/Documents"),
+    CUSTOM(""),
+    ;
+
+    companion object {
+        fun fromPath(path: String): WebDavRootPreset {
+            val normalized = path.trimEnd('/').ifEmpty { "/" }
+            return entries.firstOrNull { it != CUSTOM && it.path == normalized } ?: CUSTOM
+        }
+    }
+}
+
 data class BridgeSettings(
     val port: Int = DEFAULT_BRIDGE_PORT,
     val accessPolicy: BridgeAccessPolicy = BridgeAccessPolicy.LAN_AND_WIREGUARD,
     val webDavEnabled: Boolean = false,
+    val webDavRootPath: String = DEFAULT_WEBDAV_ROOT_PATH,
+    val filterMacOsMetadata: Boolean = true,
     val manualWireGuardIp: String = "",
     val deviceName: String = defaultDeviceName(),
 )
@@ -33,6 +53,8 @@ interface BridgeSettingsRepository {
 
     suspend fun setAccessPolicy(policy: BridgeAccessPolicy)
     suspend fun setWebDavEnabled(enabled: Boolean)
+    suspend fun setWebDavRootPath(path: String)
+    suspend fun setFilterMacOsMetadata(enabled: Boolean)
     suspend fun setManualWireGuardIp(ip: String)
     suspend fun setPort(port: Int)
 }
@@ -51,6 +73,8 @@ class DataStoreBridgeSettingsRepository(
         val PORT = intPreferencesKey("port")
         val ACCESS_POLICY = stringPreferencesKey("access_policy")
         val WEBDAV_ENABLED = booleanPreferencesKey("webdav_enabled")
+        val WEBDAV_ROOT_PATH = stringPreferencesKey("webdav_root_path")
+        val FILTER_MACOS_METADATA = booleanPreferencesKey("filter_macos_metadata")
         val MANUAL_WG_IP = stringPreferencesKey("manual_wg_ip")
     }
 
@@ -63,10 +87,17 @@ class DataStoreBridgeSettingsRepository(
                 ?.let { raw -> runCatching { BridgeAccessPolicy.valueOf(raw) }.getOrNull() }
                 ?: BridgeAccessPolicy.LAN_AND_WIREGUARD
 
+            val storedRoot = prefs[Keys.WEBDAV_ROOT_PATH]
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: DEFAULT_WEBDAV_ROOT_PATH
+
             BridgeSettings(
                 port = prefs[Keys.PORT] ?: DEFAULT_BRIDGE_PORT,
                 accessPolicy = policy,
                 webDavEnabled = prefs[Keys.WEBDAV_ENABLED] ?: false,
+                webDavRootPath = storedRoot,
+                filterMacOsMetadata = prefs[Keys.FILTER_MACOS_METADATA] ?: true,
                 manualWireGuardIp = prefs[Keys.MANUAL_WG_IP].orEmpty(),
             )
         }
@@ -77,6 +108,15 @@ class DataStoreBridgeSettingsRepository(
 
     override suspend fun setWebDavEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.WEBDAV_ENABLED] = enabled }
+    }
+
+    override suspend fun setWebDavRootPath(path: String) {
+        val cleaned = path.trim().trimEnd('/').ifEmpty { DEFAULT_WEBDAV_ROOT_PATH }
+        dataStore.edit { it[Keys.WEBDAV_ROOT_PATH] = cleaned }
+    }
+
+    override suspend fun setFilterMacOsMetadata(enabled: Boolean) {
+        dataStore.edit { it[Keys.FILTER_MACOS_METADATA] = enabled }
     }
 
     override suspend fun setManualWireGuardIp(ip: String) {

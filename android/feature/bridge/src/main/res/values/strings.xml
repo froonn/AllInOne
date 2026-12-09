@@ -47,9 +47,28 @@
     <string name="bridge_token_rotated_snackbar">Bearer token rotated</string>
     <string name="bridge_cert_regenerated_snackbar">TLS certificate regenerated</string>
 
+    <string name="bridge_section_webdav">Network drive (WebDAV)</string>
+    <string name="bridge_webdav_perm_title">All files access required</string>
+    <string name="bridge_webdav_perm_subtitle">Grant storage access so PC can mount files over WebDAV</string>
+    <string name="bridge_webdav_perm_action">Grant</string>
+    <string name="bridge_webdav_enable_title">Enable WebDAV</string>
+    <string name="bridge_webdav_enable_subtitle">Streaming /dav/ mount over TLS 1.3</string>
+    <string name="bridge_webdav_root_title">Shared folder</string>
+    <string name="bridge_webdav_root_sheet_title">Choose shared folder</string>
+    <string name="bridge_webdav_root_internal">Internal storage</string>
+    <string name="bridge_webdav_root_download">Download</string>
+    <string name="bridge_webdav_root_dcim">DCIM (Photos)</string>
+    <string name="bridge_webdav_root_documents">Documents</string>
+    <string name="bridge_webdav_root_custom">Custom folder</string>
+    <string name="bridge_webdav_root_custom_hint">Custom absolute path</string>
+    <string name="bridge_webdav_root_apply">Apply path</string>
+    <string name="bridge_webdav_macos_filter_title">Filter macOS metadata</string>
+    <string name="bridge_webdav_macos_filter_subtitle">Keep .DS_Store &amp; ._* in RAM, block .Spotlight/.Trashes</string>
+
     <string name="bridge_notif_channel_name">Bridge server</string>
     <string name="bridge_notif_channel_desc">Persistent status while the AllInOne HTTPS/WebSocket bridge is running</string>
     <string name="bridge_notif_title">AllInOne Bridge active</string>
     <string name="bridge_notif_text">TLS 1.3 on port %1$d · %2$d connected</string>
+    <string name="bridge_notif_text_webdav">TLS 1.3 :%1$d · WebDAV on · %2$d connected</string>
     <string name="bridge_notif_stop">Stop</string>
 </resources>

@@ -47,9 +47,28 @@
     <string name="bridge_token_rotated_snackbar">Токен доступа обновлён</string>
     <string name="bridge_cert_regenerated_snackbar">TLS-сертификат перегенерирован</string>
 
+    <string name="bridge_section_webdav">Сетевой диск (WebDAV)</string>
+    <string name="bridge_webdav_perm_title">Нужен доступ ко всем файлам</string>
+    <string name="bridge_webdav_perm_subtitle">Выдайте разрешение, чтобы ПК мог монтировать файлы по WebDAV</string>
+    <string name="bridge_webdav_perm_action">Выдать</string>
+    <string name="bridge_webdav_enable_title">Включить WebDAV</string>
+    <string name="bridge_webdav_enable_subtitle">Потоковый диск /dav/ поверх TLS 1.3</string>
+    <string name="bridge_webdav_root_title">Корневая папка</string>
+    <string name="bridge_webdav_root_sheet_title">Выбор корневой папки</string>
+    <string name="bridge_webdav_root_internal">Вся память</string>
+    <string name="bridge_webdav_root_download">Загрузки (Download)</string>
+    <string name="bridge_webdav_root_dcim">Фото (DCIM)</string>
+    <string name="bridge_webdav_root_documents">Документы (Documents)</string>
+    <string name="bridge_webdav_root_custom">Свой путь</string>
+    <string name="bridge_webdav_root_custom_hint">Абсолютный путь вручную</string>
+    <string name="bridge_webdav_root_apply">Применить путь</string>
+    <string name="bridge_webdav_macos_filter_title">Фильтр мусора macOS</string>
+    <string name="bridge_webdav_macos_filter_subtitle">.DS_Store и ._* в памяти; .Spotlight/.Trashes заблокированы</string>
+
     <string name="bridge_notif_channel_name">Сервер моста</string>
     <string name="bridge_notif_channel_desc">Постоянный статус работы HTTPS/WebSocket-сервера AllInOne</string>
     <string name="bridge_notif_title">Мост AllInOne активен</string>
     <string name="bridge_notif_text">TLS 1.3 на порту %1$d · подключено: %2$d</string>
+    <string name="bridge_notif_text_webdav">TLS 1.3 :%1$d · WebDAV вкл · подключено: %2$d</string>
     <string name="bridge_notif_stop">Остановить</string>
 </resources>

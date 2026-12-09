@@ -47,9 +47,28 @@
     <string name="bridge_token_rotated_snackbar">Токен доступу абноўлены</string>
     <string name="bridge_cert_regenerated_snackbar">TLS-сертыфікат перагенераваны</string>
 
+    <string name="bridge_section_webdav">Сеткавы дыск (WebDAV)</string>
+    <string name="bridge_webdav_perm_title">Патрэбны доступ да ўсіх файлаў</string>
+    <string name="bridge_webdav_perm_subtitle">Выдайце дазвол, каб ПК мог мантаваць файлы па WebDAV</string>
+    <string name="bridge_webdav_perm_action">Выдаць</string>
+    <string name="bridge_webdav_enable_title">Уключыць WebDAV</string>
+    <string name="bridge_webdav_enable_subtitle">Патокавы дыск /dav/ паверх TLS 1.3</string>
+    <string name="bridge_webdav_root_title">Каранёвая папка</string>
+    <string name="bridge_webdav_root_sheet_title">Выбар каранёвай папкі</string>
+    <string name="bridge_webdav_root_internal">Уся памяць</string>
+    <string name="bridge_webdav_root_download">Спампоўкі (Download)</string>
+    <string name="bridge_webdav_root_dcim">Фота (DCIM)</string>
+    <string name="bridge_webdav_root_documents">Дакументы (Documents)</string>
+    <string name="bridge_webdav_root_custom">Свой шлях</string>
+    <string name="bridge_webdav_root_custom_hint">Абсалютны шлях уручную</string>
+    <string name="bridge_webdav_root_apply">Ужыць шлях</string>
+    <string name="bridge_webdav_macos_filter_title">Фільтр смецця macOS</string>
+    <string name="bridge_webdav_macos_filter_subtitle">.DS_Store і ._* у памяці; .Spotlight/.Trashes заблакаваны</string>
+
     <string name="bridge_notif_channel_name">Сервер моста</string>
     <string name="bridge_notif_channel_desc">Пастаянны статус працы HTTPS/WebSocket-сервера AllInOne</string>
     <string name="bridge_notif_title">Мост AllInOne актыўны</string>
     <string name="bridge_notif_text">TLS 1.3 на порце %1$d · падключана: %2$d</string>
+    <string name="bridge_notif_text_webdav">TLS 1.3 :%1$d · WebDAV укл · падключана: %2$d</string>
     <string name="bridge_notif_stop">Спыніць</string>
 </resources>

@@ -68,14 +68,14 @@
   - `GET /api/endpoints` — список всех текущих интерфейсов телефона (`local_ips` через перебор `NetworkInterface.getNetworkInterfaces()`: `wlan0`, хотспот `swlan0`/`ap0`, USB-модем `rndis0`; отдельно `wg_ip`, `port`, `webdav_enabled`);
   - `GET /api/status` — заряд батареи, статус зарядки, активный транспорт и состояние WebDAV;
   - `WS /ws` — двусторонний канал реального времени (буфер обмена, уведомления, пересылка ссылок/файлов);
-  - `ANY /dav/*` — сам сетевой диск по WebDAV *(подключается на Этапе 3)*.
+  - `ANY /dav/*` — сам сетевой диск по WebDAV.
 
 ### 4.2. Сетевой диск по WebDAV (`/dav/*`)
-- [ ] **Полноценный Read/Write на Linux (GNOME Files) и macOS (Finder / `mount_webdav`):**
+- [x] **Полноценный Read/Write на Linux (GNOME Files) и macOS (Finder / `mount_webdav`):**
   - реализовать методы: `OPTIONS`, `PROPFIND`, `PROPPATCH`, `MKCOL`, `GET` (с `Accept-Ranges: bytes` / `206 Partial Content` для перемотки видео и QuickLook), `HEAD`, `PUT` (потоковая запись больших файлов без загрузки в RAM), `DELETE`, `MOVE`, `COPY`;
   - реализовать минимальные `LOCK` / `UNLOCK` *(обязательно, иначе macOS Finder монтирует WebDAV в режиме Read-Only)*;
   - фильтровать / виртуализировать в памяти служебный мусор macOS (`.DS_Store` и `._*`), чтобы он не засорял память S24.
-- [ ] **Доступ к памяти и управление:**
+- [x] **Доступ к памяти и управление:**
   - разрешение `MANAGE_EXTERNAL_STORAGE` + выбор расшариваемой корневой папки (вся внутренняя память `/storage/emulated/0` или отдельные каталоги — `Download`, `DCIM`, `Documents`);
   - экран спаривания с QR-кодом (JSON: `wg_ip`, `port`, `token`, `cert_sha256`);
   - `Foreground Service` (`dataSync`) с постоянным уведомлением, `WifiLock` / `PartialWakeLock` и **Quick Settings Tile** в шторке Android (включение/выключение в один тап).

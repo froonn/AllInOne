@@ -64,6 +64,7 @@ val bridgeModule = module {
             settingsRepository = get(),
             identityManager = get(),
             networkScanner = get(),
+            permissionInspector = get(),
             dispatchers = get(),
         )
     }

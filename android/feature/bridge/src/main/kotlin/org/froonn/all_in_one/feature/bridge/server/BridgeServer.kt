@@ -52,6 +52,7 @@ import org.froonn.all_in_one.feature.bridge.crypto.BridgeIdentity
 import org.froonn.all_in_one.feature.bridge.crypto.TlsIdentityManager
 import org.froonn.all_in_one.feature.bridge.data.BridgeSettings
 import org.froonn.all_in_one.feature.bridge.network.NetworkInterfaceScanner
+import org.froonn.all_in_one.feature.bridge.webdav.WebDavEngine
 
 private data class ActivePeerSession(
     val peer: ConnectedPeer,
@@ -73,6 +74,10 @@ class BridgeServer(
     }
 
     private val wsRouter = WsMessageRouter(wsHandlers)
+    private val webDavEngine = WebDavEngine(
+        settingsProvider = { currentSettings },
+        timeProvider = timeProvider,
+    )
     private val sessions = ConcurrentHashMap<String, ActivePeerSession>()
     private val engineLock = Any()
 
@@ -247,6 +252,13 @@ class BridgeServer(
 
                 webSocket("/ws") {
                     handleWebSocketSession(this)
+                }
+
+                route("/dav") {
+                    handle { webDavEngine.handle(call) }
+                    route("{...}") {
+                        handle { webDavEngine.handle(call) }
+                    }
                 }
 
                 for (contributor in routeContributors) {

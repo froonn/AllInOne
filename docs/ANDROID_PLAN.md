@@ -451,10 +451,10 @@ sequenceDiagram
 - **DoD:** сервер запускается с хаба и из шторки One UI; `curl --cacert/--pinnedpubkey` и `websocat` с Fedora успешно проходят `/api/ping`, `/api/endpoints` и `/ws` по Wi-Fi, хотспоту, USB (`adb forward`) и WireGuard.
 
 ### Этап 3 — Сетевой диск WebDAV (`:feature:bridge`) *(~2–3 вечера)*
-- [ ] Добавить разрешение `MANAGE_EXTERNAL_STORAGE` (с удобным переходом в настройки прямо из экрана «Мост» / «Разрешения») и выбор расшариваемого корня.
-- [ ] Реализовать потоковый `WebDavEngine` (`/dav/*`): `OPTIONS`, `PROPFIND` (`Depth: 0/1`), `PROPPATCH`, `MKCOL`, `GET` (с `Range` / `206 Partial Content`), `HEAD`, потоковый `PUT`, `DELETE`, `MOVE`, `COPY`.
-- [ ] Добавить in-memory `LOCK` / `UNLOCK` и виртуальный фильтр `.DS_Store` / `._*` / `.Spotlight-V100` (для бесшовной работы будущего macOS Finder).
-- [ ] Покрыть `WebDavEngine` JVM-тестами: path traversal, кириллица и пробелы в именах, `Range`-запросы, `LOCK`/`UNLOCK`, фильтрация AppleDouble, `PROPFIND` XML.
+- [x] Добавить разрешение `MANAGE_EXTERNAL_STORAGE` (с удобным переходом в настройки прямо из экрана «Мост» / «Разрешения») и выбор расшариваемого корня.
+- [x] Реализовать потоковый `WebDavEngine` (`/dav/*`): `OPTIONS`, `PROPFIND` (`Depth: 0/1`), `PROPPATCH`, `MKCOL`, `GET` (с `Range` / `206 Partial Content`), `HEAD`, потоковый `PUT`, `DELETE`, `MOVE`, `COPY`.
+- [x] Добавить in-memory `LOCK` / `UNLOCK` и виртуальный фильтр `.DS_Store` / `._*` / `.Spotlight-V100` (для бесшовной работы будущего macOS Finder).
+- [x] Покрыть `WebDavEngine` JVM-тестами: path traversal, кириллица и пробелы в именах, `Range`-запросы, `LOCK`/`UNLOCK`, фильтрация AppleDouble, `PROPFIND` XML.
 - **DoD:** диск монтируется в Fedora GNOME Files (`gio mount`) и `rclone mount`, видео воспроизводится с перемоткой, крупные файлы (1+ ГБ) копируются в обе стороны без роста RAM.
 
 ### Этап 4 — Инкрементальное расширение (Модули 3–9) *(по одному модулю, каждый как независимый `:feature:*`)*

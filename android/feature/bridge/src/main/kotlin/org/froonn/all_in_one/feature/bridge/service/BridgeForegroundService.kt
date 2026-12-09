@@ -50,7 +50,8 @@ class BridgeForegroundService : Service(), KoinComponent {
             }
 
             ACTION_RESTART -> {
-                ensureForeground(port = bridgeServer.connectionState.value.port, peers = 0)
+                val state = bridgeServer.connectionState.value
+                ensureForeground(port = state.port, peers = 0, webDavEnabled = state.webDavEnabled)
                 serviceScope.launch {
                     bridgeServer.stop()
                     startBridgeInternal()
@@ -58,7 +59,8 @@ class BridgeForegroundService : Service(), KoinComponent {
             }
 
             else -> {
-                ensureForeground(port = bridgeServer.connectionState.value.port, peers = 0)
+                val state = bridgeServer.connectionState.value
+                ensureForeground(port = state.port, peers = 0, webDavEnabled = state.webDavEnabled)
                 serviceScope.launch {
                     startBridgeInternal()
                 }
@@ -98,7 +100,11 @@ class BridgeForegroundService : Service(), KoinComponent {
         stateObserverJob = serviceScope.launch {
             bridgeServer.connectionState.collect { state ->
                 if (state.isRunning) {
-                    val notification = buildNotification(state.port, state.peers.size)
+                    val notification = buildNotification(
+                        port = state.port,
+                        connectedPeers = state.peers.size,
+                        webDavEnabled = state.webDavEnabled,
+                    )
                     getSystemService(NotificationManager::class.java)
                         ?.notify(NOTIFICATION_ID, notification)
                 }
@@ -127,9 +133,9 @@ class BridgeForegroundService : Service(), KoinComponent {
         super.onDestroy()
     }
 
-    private fun ensureForeground(port: Int, peers: Int) {
+    private fun ensureForeground(port: Int, peers: Int, webDavEnabled: Boolean) {
         ensureNotificationChannel()
-        val notification = buildNotification(port, peers)
+        val notification = buildNotification(port, peers, webDavEnabled)
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
@@ -153,7 +159,11 @@ class BridgeForegroundService : Service(), KoinComponent {
         manager.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(port: Int, connectedPeers: Int): Notification {
+    private fun buildNotification(
+        port: Int,
+        connectedPeers: Int,
+        webDavEnabled: Boolean,
+    ): Notification {
         val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
         val contentIntent = launchIntent?.let {
             PendingIntent.getActivity(
@@ -174,10 +184,16 @@ class BridgeForegroundService : Service(), KoinComponent {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val contentText = if (webDavEnabled) {
+            getString(R.string.bridge_notif_text_webdav, port, connectedPeers)
+        } else {
+            getString(R.string.bridge_notif_text, port, connectedPeers)
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bridge_tile)
             .setContentTitle(getString(R.string.bridge_notif_title))
-            .setContentText(getString(R.string.bridge_notif_text, port, connectedPeers))
+            .setContentText(contentText)
             .setOngoing(true)
             .setSilent(true)
             .addAction(0, getString(R.string.bridge_notif_stop), stopPendingIntent)

@@ -140,7 +140,9 @@
 
 ---
 
-## 6. Сетевой диск WebDAV (`/dav/*`) — подключается на Этапе 3
+## 6. Сетевой диск WebDAV (`/dav/*`)
 
-- Поддержка методов: `OPTIONS`, `PROPFIND` (`Depth: 0/1`), `PROPPATCH`, `MKCOL`, `GET` (с `Range` / `206`), `HEAD`, потоковый `PUT`, `DELETE`, `MOVE`, `COPY`, `LOCK`, `UNLOCK`.
-- Виртуализация служебного мусора macOS (`.DS_Store`, `._*`) в памяти без записи на диск S24; `403` для `.Spotlight-V100`, `.Trashes`, `.fseventsd`.
+- Авторизация: обязательный `Authorization: Bearer <token>` и соблюдение политики доступа (`LAN_AND_WIREGUARD` / `WIREGUARD_ONLY`); если WebDAV выключен на S24 или не выдано разрешение `MANAGE_EXTERNAL_STORAGE`, возвращается `503 Service Unavailable`.
+- Поддержка методов (`DAV: 1, 2`): `OPTIONS`, `PROPFIND` (`Depth: 0/1`; `Depth: infinity` → `403` с `<D:propfind-finite-depth/>`), `PROPPATCH`, `MKCOL`, `GET` (потоковый + `Accept-Ranges: bytes` / `206 Partial Content` / `416`), `HEAD`, потоковый атомарный `PUT` (чанки 64 КБ без буферизации в RAM), `DELETE`, `MOVE`, `COPY`, in-memory `LOCK` / `UNLOCK` (`opaquelocktoken:...` с TTL и refresh по заголовку `If`).
+- Безопасность: каноническая проверка пути (`File.canonicalFile`) строго внутри выбранного корня (`/storage/emulated/0` или выбранная папка) с отклонением `..`, закодированных разделителей и symlink-выходов (`403 Forbidden`).
+- Виртуализация служебного мусора macOS (настраивается): `.DS_Store` и `._*` хранятся в ограниченном LRU-кэше в памяти без записи на диск S24; `.Spotlight-V100`, `.Trashes`, `.fseventsd` отклоняются с `403 Forbidden`.

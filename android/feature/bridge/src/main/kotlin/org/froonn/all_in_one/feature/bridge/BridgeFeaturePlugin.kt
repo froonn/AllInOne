@@ -21,9 +21,11 @@ import org.froonn.all_in_one.core.model.FeatureId
 import org.froonn.all_in_one.core.model.FeatureMetadata
 import org.froonn.all_in_one.core.model.HubCardSize
 import org.froonn.all_in_one.core.model.HubCardSummary
+import org.froonn.all_in_one.core.model.PermissionRequirement
 import org.froonn.all_in_one.core.model.QuickActionKind
 import org.froonn.all_in_one.core.model.QuickActionState
 import org.froonn.all_in_one.core.model.StatusTone
+import org.froonn.all_in_one.core.model.SystemPermissionId
 import org.froonn.all_in_one.core.model.UiText
 import org.froonn.all_in_one.core.ui.plugin.FeaturePlugin
 import org.froonn.all_in_one.feature.bridge.ui.BridgeScreen
@@ -49,6 +51,16 @@ class BridgeFeaturePlugin(
     )
 
     override val icon: ImageVector = Icons.Rounded.Hub
+
+    override val requiredPermissions: List<PermissionRequirement> = listOf(
+        PermissionRequirement(
+            id = SystemPermissionId.MANAGE_EXTERNAL_STORAGE,
+            title = "All files access",
+            rationale = "Required for WebDAV network drive access to internal storage.",
+            requiredBy = setOf(metadata.id),
+            isOptional = true,
+        ),
+    )
 
     private val hubSummary: StateFlow<HubCardSummary> = controller.connectionState
         .map { state -> state.toHubSummary() }
@@ -86,9 +98,10 @@ private fun BridgeConnectionState.toHubSummary(): HubCardSummary {
     )
 
     return if (isRunning) {
+        val subtitleText = if (webDavEnabled) ":$port · WebDAV" else ":$port · TLS 1.3"
         HubCardSummary(
             headline = UiText.Res(R.string.bridge_status_running),
-            subtitle = UiText.Plain(":$port · TLS 1.3"),
+            subtitle = UiText.Plain(subtitleText),
             status = StatusTone.ACTIVE,
             quickAction = quickAction,
             badgeCount = peers.size,
