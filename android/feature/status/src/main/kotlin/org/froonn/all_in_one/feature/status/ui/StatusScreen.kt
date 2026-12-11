@@ -58,6 +58,7 @@ import org.froonn.all_in_one.core.ui.components.SectionHeader
 import org.froonn.all_in_one.core.ui.components.SettingsActionRow
 import org.froonn.all_in_one.core.ui.components.SettingsSwitchRow
 import org.froonn.all_in_one.core.ui.components.StatusPill
+import org.froonn.all_in_one.core.ui.components.rememberReplacingSnackbar
 import org.froonn.all_in_one.core.ui.theme.monospace
 import org.froonn.all_in_one.core.ui.theme.tabular
 import org.froonn.all_in_one.feature.status.R
@@ -76,7 +77,7 @@ fun StatusScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbar = rememberReplacingSnackbar()
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -86,14 +87,14 @@ fun StatusScreen(
                 is StatusEffect.VpsMessage -> effect.text
                 is StatusEffect.ServiceRestarted -> context.getString(R.string.status_msg_restarted, effect.name)
             }
-            snackbarHostState.showSnackbar(msg)
+            snackbar.show(msg)
         }
     }
 
     AllInOneScaffold(
         title = stringResource(R.string.status_screen_title),
         onNavigateBack = onNavigateBack,
-        snackbarHostState = snackbarHostState,
+        snackbarHostState = snackbar.hostState,
         actions = {
             IconButton(onClick = viewModel::refreshAll) {
                 Icon(

@@ -54,6 +54,7 @@ import org.froonn.all_in_one.core.ui.components.SectionDivider
 import org.froonn.all_in_one.core.ui.components.SectionHeader
 import org.froonn.all_in_one.core.ui.components.SettingsActionRow
 import org.froonn.all_in_one.core.ui.components.StatusPill
+import org.froonn.all_in_one.core.ui.components.rememberReplacingSnackbar
 import org.froonn.all_in_one.core.ui.theme.AllInOneThemeTokens
 import org.froonn.all_in_one.feature.remote.R
 import org.froonn.all_in_one.feature.remote.model.RemoteAction
@@ -67,7 +68,7 @@ fun RemoteScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbar = rememberReplacingSnackbar()
 
     LaunchedEffect(viewModel) {
         viewModel.outcomes.collect { outcome ->
@@ -85,7 +86,7 @@ fun RemoteScreen(
                 RemoteCommandOutcome.NoPeersConnected -> context.getString(R.string.remote_msg_no_peers)
             }
             if (msg != null) {
-                snackbarHostState.showSnackbar(msg)
+                snackbar.show(msg)
             }
         }
     }
@@ -98,7 +99,7 @@ fun RemoteScreen(
     AllInOneScaffold(
         title = stringResource(R.string.remote_screen_title),
         onNavigateBack = onNavigateBack,
-        snackbarHostState = snackbarHostState,
+        snackbarHostState = snackbar.hostState,
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier

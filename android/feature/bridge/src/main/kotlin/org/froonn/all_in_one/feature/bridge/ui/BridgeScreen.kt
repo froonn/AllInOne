@@ -77,6 +77,7 @@ import org.froonn.all_in_one.core.ui.components.SectionHeader
 import org.froonn.all_in_one.core.ui.components.SettingsActionRow
 import org.froonn.all_in_one.core.ui.components.SettingsSwitchRow
 import org.froonn.all_in_one.core.ui.components.StatusPill
+import org.froonn.all_in_one.core.ui.components.rememberReplacingSnackbar
 import org.froonn.all_in_one.core.ui.theme.monospace
 import org.froonn.all_in_one.core.ui.theme.tabular
 import org.froonn.all_in_one.feature.bridge.R
@@ -93,8 +94,7 @@ fun BridgeScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptic = LocalHapticFeedback.current
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
+    val snackbar = rememberReplacingSnackbar()
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -113,13 +113,13 @@ fun BridgeScreen(
     fun copyAndNotify(label: String, text: String) {
         copyToClipboard(context, label, text)
         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-        coroutineScope.launch { snackbarHostState.showSnackbar(copiedMessage) }
+        snackbar.show(copiedMessage)
     }
 
     AllInOneScaffold(
         title = stringResource(R.string.bridge_screen_title),
         onNavigateBack = onNavigateBack,
-        snackbarHostState = snackbarHostState,
+        snackbarHostState = snackbar.hostState,
         actions = {
             IconButton(onClick = viewModel::openQrSheet) {
                 Icon(
@@ -384,11 +384,11 @@ fun BridgeScreen(
             onCopyJson = { copyAndNotify("AllInOne Pairing JSON", state.pairingJson) },
             onRotateToken = {
                 viewModel.rotateToken()
-                coroutineScope.launch { snackbarHostState.showSnackbar(rotatedMessage) }
+                snackbar.show(rotatedMessage)
             },
             onRegenerateCert = {
                 viewModel.regenerateCertificate()
-                coroutineScope.launch { snackbarHostState.showSnackbar(certRegenMessage) }
+                snackbar.show(certRegenMessage)
             },
             onDismiss = viewModel::dismissQrSheet,
         )

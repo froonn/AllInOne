@@ -71,6 +71,7 @@ import org.froonn.all_in_one.core.ui.components.SectionDivider
 import org.froonn.all_in_one.core.ui.components.SectionHeader
 import org.froonn.all_in_one.core.ui.components.SettingsSwitchRow
 import org.froonn.all_in_one.core.ui.components.StatusPill
+import org.froonn.all_in_one.core.ui.components.rememberReplacingSnackbar
 import org.froonn.all_in_one.core.ui.theme.monospace
 import org.froonn.all_in_one.core.ui.theme.tabular
 import org.froonn.all_in_one.feature.share.R
@@ -89,8 +90,7 @@ fun ShareScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
+    val snackbar = rememberReplacingSnackbar()
 
     val pickForPcLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
@@ -127,14 +127,14 @@ fun ShareScreen(
                 ShareSendOutcome.EmptyPayload -> context.getString(R.string.share_empty_payload)
                 is ShareSendOutcome.Failed -> outcome.reason
             }
-            snackbarHostState.showSnackbar(msg)
+            snackbar.show(msg)
         }
     }
 
     AllInOneScaffold(
         title = stringResource(R.string.share_screen_title),
         onNavigateBack = onNavigateBack,
-        snackbarHostState = snackbarHostState,
+        snackbarHostState = snackbar.hostState,
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -211,11 +211,9 @@ fun ShareScreen(
                                     onClick = {
                                         copyToClipboard(context, guestUrl)
                                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                        coroutineScope.launch {
-                                            snackbarHostState.showSnackbar(
-                                                context.getString(R.string.share_msg_url_copied),
-                                            )
-                                        }
+                                        snackbar.show(
+                                            context.getString(R.string.share_msg_url_copied),
+                                        )
                                     },
                                     modifier = Modifier.weight(1f),
                                 ) {

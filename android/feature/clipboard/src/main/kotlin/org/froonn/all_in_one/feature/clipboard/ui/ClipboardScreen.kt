@@ -65,6 +65,7 @@ import org.froonn.all_in_one.core.ui.components.SectionDivider
 import org.froonn.all_in_one.core.ui.components.SectionHeader
 import org.froonn.all_in_one.core.ui.components.SettingsSwitchRow
 import org.froonn.all_in_one.core.ui.components.StatusPill
+import org.froonn.all_in_one.core.ui.components.rememberReplacingSnackbar
 import org.froonn.all_in_one.core.ui.theme.monospace
 import org.froonn.all_in_one.core.ui.theme.tabular
 import org.froonn.all_in_one.feature.clipboard.R
@@ -81,7 +82,7 @@ fun ClipboardScreen(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbar = rememberReplacingSnackbar()
     val revealedSensitiveIds = remember { mutableStateMapOf<String, Boolean>() }
 
     DisposableEffect(lifecycleOwner) {
@@ -131,7 +132,7 @@ fun ClipboardScreen(
                 }
             }
             if (message != null) {
-                snackbarHostState.showSnackbar(message)
+                snackbar.show(message)
             }
         }
     }
@@ -139,7 +140,7 @@ fun ClipboardScreen(
     AllInOneScaffold(
         title = stringResource(R.string.clipboard_screen_title),
         onNavigateBack = onNavigateBack,
-        snackbarHostState = snackbarHostState,
+        snackbarHostState = snackbar.hostState,
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
