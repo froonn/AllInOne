@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "allinone-gnome"
+version = "0.1.0"
+description = "Fedora Linux / GNOME companion daemon and CLI for AllInOne Android Bridge"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "click>=8.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "cryptography>=42.0",
+]
+
+[project.scripts]
+allinone = "allinone_gnome.cli:main"
+allinone-daemon = "allinone_gnome.daemon:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
