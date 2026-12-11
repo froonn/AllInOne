@@ -187,10 +187,10 @@ class DeviceRepository:
             wg_ip=payload.wg_ip or (existing.wg_ip if existing else None),
             known_local_ips=list(dict.fromkeys(payload.local_ips)),
             cert_sha256_prefix=payload.cert_sha256[:16],
-            proxy_host=proxy_host or (existing.proxy_host if existing else "127.0.0.1"),
-            proxy_port=proxy_port or (existing.proxy_port if existing else 18080),
-            adb_local_port=adb_local_port or (existing.adb_local_port if existing else 18443),
-            symlink_path=symlink_path or (existing.symlink_path if existing else "~/GalaxyS24"),
+            proxy_host=proxy_host if proxy_host is not None else (existing.proxy_host if existing else "127.0.0.1"),
+            proxy_port=proxy_port if proxy_port is not None else (existing.proxy_port if existing else 18080),
+            adb_local_port=adb_local_port if adb_local_port is not None else (existing.adb_local_port if existing else 18443),
+            symlink_path=symlink_path if symlink_path is not None else (existing.symlink_path if existing else "~/GalaxyS24"),
         )
         secrets = PairedSecrets(token=payload.token, cert_sha256=payload.cert_sha256)
         self._secret_store.save_secrets(secrets)

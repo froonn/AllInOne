@@ -55,6 +55,9 @@ def create_tofu_ssl_context() -> ssl.SSLContext:
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    # Advertise HTTP/1.1 via ALPN: Android Conscrypt + Ktor Netty's JdkAlpnSslEngine
+    # throws AssertionError if a TLS client omits the ALPN extension altogether.
+    ctx.set_alpn_protocols(["http/1.1"])
     return ctx
 
 
