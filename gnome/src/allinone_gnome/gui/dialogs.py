@@ -11,15 +11,23 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
 from ..models import PairingPayload
+from .i18n import Translator
 
 
 class PairDialog(Adw.Dialog):
     """Modal Adw.Dialog to paste and validate the Galaxy S24 Bridge pairing JSON."""
 
-    def __init__(self, on_submit: Callable[[str], None]) -> None:
+    def __init__(
+        self,
+        on_submit: Callable[[str], None],
+        translator: Translator | None = None,
+    ) -> None:
         super().__init__()
         self._on_submit = on_submit
-        self.set_title("Спаривание с Galaxy S24")
+        self._tr = translator or Translator("system")
+        t = self._tr.t
+
+        self.set_title(t("dlg_pair_title"))
         self.set_content_width(480)
         self.set_content_height(380)
 
@@ -28,11 +36,11 @@ class PairDialog(Adw.Dialog):
         header.set_show_end_title_buttons(False)
         header.set_show_start_title_buttons(False)
 
-        cancel_btn = Gtk.Button(label="Отмена")
+        cancel_btn = Gtk.Button(label=t("btn_cancel"))
         cancel_btn.connect("clicked", lambda *_: self.close())
         header.pack_start(cancel_btn)
 
-        self._save_btn = Gtk.Button(label="Спарить")
+        self._save_btn = Gtk.Button(label=t("btn_pair"))
         self._save_btn.add_css_class("suggested-action")
         self._save_btn.set_sensitive(False)
         self._save_btn.connect("clicked", self._handle_save)
@@ -45,15 +53,13 @@ class PairDialog(Adw.Dialog):
         content.set_margin_start(16)
         content.set_margin_end(16)
 
-        hint = Gtk.Label(
-            label="Откройте на S24 экран «Мост и диск», скопируйте JSON спаривания и вставьте ниже:"
-        )
+        hint = Gtk.Label(label=t("dlg_pair_hint"))
         hint.set_wrap(True)
         hint.set_xalign(0.0)
         hint.add_css_class("dim-label")
         content.append(hint)
 
-        paste_btn = Gtk.Button(label="Вставить из буфера обмена")
+        paste_btn = Gtk.Button(label=t("btn_paste_clipboard"))
         paste_btn.set_halign(Gtk.Align.START)
         paste_btn.connect("clicked", self._handle_paste)
         content.append(paste_btn)
@@ -75,7 +81,7 @@ class PairDialog(Adw.Dialog):
         scrolled.set_child(self._text_view)
         content.append(scrolled)
 
-        self._status_label = Gtk.Label(label="Ожидание JSON…")
+        self._status_label = Gtk.Label(label=t("dlg_pair_waiting"))
         self._status_label.set_xalign(0.0)
         self._status_label.set_wrap(True)
         self._status_label.add_css_class("caption")
@@ -106,24 +112,31 @@ class PairDialog(Adw.Dialog):
         clipboard.read_text_async(None, _on_read)
 
     def _validate(self, *_args) -> None:
+        t = self._tr.t
         raw = self._get_text()
         self._status_label.remove_css_class("error")
         self._status_label.remove_css_class("success")
         if not raw:
-            self._status_label.set_text("Ожидание JSON…")
+            self._status_label.set_text(t("dlg_pair_waiting"))
             self._save_btn.set_sensitive(False)
             return
         try:
             parsed = PairingPayload.from_json(raw)
         except Exception as exc:
-            self._status_label.set_text(f"Некорректный JSON: {exc}")
+            self._status_label.set_text(t("dlg_pair_invalid", err=exc))
             self._status_label.add_css_class("error")
             self._save_btn.set_sensitive(False)
             return
 
         wg = f" · WG {parsed.wg_ip}" if parsed.wg_ip else ""
         self._status_label.set_text(
-            f"Готово: {parsed.device} (порт {parsed.port}{wg}) · fp:{parsed.cert_sha256[:16]}…"
+            t(
+                "dlg_pair_ready",
+                device=parsed.device,
+                port=parsed.port,
+                wg=wg,
+                fp=parsed.cert_sha256[:16],
+            )
         )
         self._status_label.add_css_class("success")
         self._save_btn.set_sensitive(True)

@@ -77,12 +77,17 @@ class AllInOneApplication(Adw.Application):
         self._window.present()
 
     def _on_about(self, *_args) -> None:
+        comments = (
+            self._window.translator.t("about_comments")
+            if self._window is not None
+            else "Fedora Linux / GNOME companion for Galaxy S24."
+        )
         dialog = Adw.AboutDialog(
             application_name="AllInOne",
             application_icon=APP_ID,
             version=__version__,
             developer_name="froonn",
-            comments="Компаньон Fedora Linux / GNOME для Galaxy S24: WebDAV-диск, буфер обмена, Share, звонки/DND, пульт и телеметрия ASUS ROG.",
+            comments=comments,
         )
         dialog.present(self._window)
 

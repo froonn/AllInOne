@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import os
 import shutil
 import subprocess
 import threading
@@ -11,8 +13,37 @@ from typing import Any, Callable
 
 from ..ipc import DaemonIpcClient
 from ..models import PairingPayload
-from ..storage import DeviceRepository
+from ..storage import DeviceRepository, default_config_dir
 from ..telemetry import LinuxAsusTelemetryBackend
+from .i18n import LANGUAGE_CHOICES
+
+
+def load_saved_language(config_dir: Path | None = None) -> str:
+    """Read preferred UI language ('system' | 'ru' | 'en' | 'pl') from config or ui.json."""
+    base = config_dir or default_config_dir()
+    cfg = DeviceRepository(config_dir=base).load_config()
+    if cfg is not None and cfg.settings.language in LANGUAGE_CHOICES:
+        return cfg.settings.language
+    ui_file = base / "ui.json"
+    if ui_file.exists():
+        try:
+            data = json.loads(ui_file.read_text(encoding="utf-8"))
+            lang = str(data.get("language") or "system").strip().lower()
+            if lang in LANGUAGE_CHOICES:
+                return lang
+        except Exception:
+            pass
+    return "system"
+
+
+def save_ui_language_pref(language: str, config_dir: Path | None = None) -> None:
+    cleaned = language if language in LANGUAGE_CHOICES else "system"
+    base = config_dir or default_config_dir()
+    base.mkdir(parents=True, exist_ok=True)
+    ui_file = base / "ui.json"
+    tmp = ui_file.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"language": cleaned}, indent=2), encoding="utf-8")
+    os.replace(tmp, ui_file)
 
 
 def run_async_in_thread(
@@ -122,12 +153,22 @@ class GuiBackend:
         return await self._ipc.call("telemetry", {"push": True}, timeout=5.0)
 
     async def update_settings(self, updates: dict[str, Any]) -> dict[str, Any]:
+        if "language" in updates:
+            save_ui_language_pref(str(updates["language"]))
         if await self._ipc.is_running():
-            return await self._ipc.call("update_settings", {"settings": updates}, timeout=5.0)
+            try:
+                return await self._ipc.call("update_settings", {"settings": updates}, timeout=5.0)
+            except Exception:
+                # Allow language change even when no device is paired yet
+                if set(updates.keys()) == {"language"}:
+                    return {"settings": {"language": updates["language"]}}
+                raise
         repo = DeviceRepository()
         updated = repo.update_settings(updates)
         if updated is None:
-            raise RuntimeError("Устройство не спарено")
+            if set(updates.keys()) == {"language"}:
+                return {"settings": {"language": updates["language"]}}
+            raise RuntimeError("No paired device configured")
         return {"settings": updated.to_dict()}
 
     async def pair(self, raw_json: str) -> dict[str, Any]:

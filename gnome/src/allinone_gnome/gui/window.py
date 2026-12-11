@@ -12,26 +12,15 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .backend import GuiBackend, run_async_in_thread
+from .backend import GuiBackend, load_saved_language, run_async_in_thread
 from .dialogs import PairDialog
+from .i18n import LANGUAGE_CHOICES, Translator
 
 
 def _clear_listbox_group(group: Adw.PreferencesGroup, rows: list[Gtk.Widget]) -> None:
     for row in rows:
         group.remove(row)
     rows.clear()
-
-
-def _format_uptime_sec(sec: int) -> str:
-    sec = max(0, int(sec))
-    days, rem = divmod(sec, 86400)
-    hours, rem = divmod(rem, 3600)
-    minutes = rem // 60
-    if days:
-        return f"{days} д {hours} ч"
-    if hours:
-        return f"{hours} ч {minutes} мин"
-    return f"{minutes} мин"
 
 
 def _format_ts(ts_ms: int) -> str:
@@ -49,8 +38,9 @@ class AllInOneWindow(Adw.ApplicationWindow):
     def __init__(self, application: Adw.Application, backend: GuiBackend | None = None) -> None:
         super().__init__(application=application, title="AllInOne")
         self._backend = backend or GuiBackend()
+        self._translator = Translator(load_saved_language())
         self._latest_dashboard: dict[str, Any] = {}
-        self._syncing_switches = False
+        self._syncing_controls = False
         self._refresh_in_flight = False
 
         self._clip_rows: list[Gtk.Widget] = []
@@ -61,10 +51,30 @@ class AllInOneWindow(Adw.ApplicationWindow):
         self.set_default_size(780, 680)
         self.set_size_request(460, 460)
 
-        self._build_ui()
+        # Register window actions once
+        act_pair = Gio.SimpleAction.new("pair", None)
+        act_pair.connect("activate", lambda *_: self._open_pair_dialog())
+        self.add_action(act_pair)
+
+        act_restart = Gio.SimpleAction.new("restart-daemon", None)
+        act_restart.connect("activate", lambda *_: self._control_daemon("restart"))
+        self.add_action(act_restart)
+
+        self._build_ui(active_page="overview")
         self._refresh_dashboard(refresh_route=False)
         self._timer_id = GLib.timeout_add_seconds(4, self._on_periodic_refresh)
         self.connect("close-request", self._on_close_request)
+
+    @property
+    def translator(self) -> Translator:
+        return self._translator
+
+    def _t(self, key: str, **kwargs: object) -> str:
+        return self._translator.t(key, **kwargs)
+
+    def _m(self, key: str, **kwargs: object) -> str:
+        """Return Pango-markup-safe translated string for Adw row/group titles."""
+        return GLib.markup_escape_text(self._translator.t(key, **kwargs))
 
     def _on_close_request(self, *_args) -> bool:
         if self._timer_id:
@@ -72,11 +82,22 @@ class AllInOneWindow(Adw.ApplicationWindow):
             self._timer_id = 0
         return False
 
-    def _build_ui(self) -> None:
+    def _rebuild_for_language(self, language_choice: str) -> None:
+        current_page = self._view_stack.get_visible_child_name() or "settings"
+        self._translator = Translator(language_choice)
+        self._clip_rows.clear()
+        self._share_rows.clear()
+        self._event_rows.clear()
+        self._route_rows.clear()
+        self._build_ui(active_page=current_page)
+        if self._latest_dashboard:
+            self._apply_dashboard(self._latest_dashboard)
+
+    def _build_ui(self, *, active_page: str = "overview") -> None:
+        t = self._t
         self._toast_overlay = Adw.ToastOverlay()
         toolbar_view = Adw.ToolbarView()
 
-        # HeaderBar with ViewSwitcher
         header = Adw.HeaderBar()
         self._view_stack = Adw.ViewStack()
 
@@ -86,33 +107,23 @@ class AllInOneWindow(Adw.ApplicationWindow):
         header.set_title_widget(switcher)
 
         self._refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic")
-        self._refresh_btn.set_tooltip_text("Обновить состояние и маршруты")
+        self._refresh_btn.set_tooltip_text(t("tooltip_refresh"))
         self._refresh_btn.connect("clicked", lambda *_: self._refresh_dashboard(refresh_route=True))
         header.pack_start(self._refresh_btn)
 
         menu = Gio.Menu()
-        menu.append("Спарить устройство…", "win.pair")
-        menu.append("Перезапустить демон", "win.restart-daemon")
-        menu.append("О приложении", "app.about")
+        menu.append(t("menu_pair"), "win.pair")
+        menu.append(t("menu_restart_daemon"), "win.restart-daemon")
+        menu.append(t("menu_about"), "app.about")
 
         menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu)
-        menu_btn.set_tooltip_text("Меню")
+        menu_btn.set_tooltip_text(t("tooltip_menu"))
         header.pack_end(menu_btn)
 
         toolbar_view.add_top_bar(header)
 
-        # Window actions
-        act_pair = Gio.SimpleAction.new("pair", None)
-        act_pair.connect("activate", lambda *_: self._open_pair_dialog())
-        self.add_action(act_pair)
-
-        act_restart = Gio.SimpleAction.new("restart-daemon", None)
-        act_restart.connect("activate", lambda *_: self._control_daemon("restart"))
-        self.add_action(act_restart)
-
-        # Daemon-stopped warning banner
-        self._daemon_banner = Adw.Banner(title="Фоновый сервис allinone-daemon не запущен")
-        self._daemon_banner.set_button_label("Запустить")
+        self._daemon_banner = Adw.Banner(title=t("banner_daemon_stopped"))
+        self._daemon_banner.set_button_label(t("btn_start"))
         self._daemon_banner.connect("button-clicked", lambda *_: self._control_daemon("start"))
         self._daemon_banner.set_revealed(False)
 
@@ -120,13 +131,12 @@ class AllInOneWindow(Adw.ApplicationWindow):
         root_box.append(self._daemon_banner)
         root_box.append(self._view_stack)
 
-        # Build the 4 pages
         self._build_overview_page()
         self._build_activity_page()
         self._build_routes_page()
         self._build_settings_page()
+        self._view_stack.set_visible_child_name(active_page)
 
-        # Bottom switcher bar for narrow widths
         switcher_bar = Adw.ViewSwitcherBar()
         switcher_bar.set_stack(self._view_stack)
         toolbar_view.add_bottom_bar(switcher_bar)
@@ -137,16 +147,15 @@ class AllInOneWindow(Adw.ApplicationWindow):
 
     # ------------------------------------------------------------------ Page 1: Overview
     def _build_overview_page(self) -> None:
+        t = self._t
+        m = self._m
         self._overview_stack = Gtk.Stack()
 
-        # Unpaired empty state
         unpaired = Adw.StatusPage()
         unpaired.set_icon_name("phone-symbolic")
-        unpaired.set_title("Подключите Galaxy S24")
-        unpaired.set_description(
-            "Скопируйте JSON спаривания на экране «Мост и диск» в AllInOne на телефоне."
-        )
-        pair_btn = Gtk.Button(label="Спарить устройство…")
+        unpaired.set_title(t("unpaired_title"))
+        unpaired.set_description(m("unpaired_desc"))
+        pair_btn = Gtk.Button(label=t("btn_pair_device"))
         pair_btn.add_css_class("suggested-action")
         pair_btn.add_css_class("pill")
         pair_btn.set_halign(Gtk.Align.CENTER)
@@ -154,22 +163,20 @@ class AllInOneWindow(Adw.ApplicationWindow):
         unpaired.set_child(pair_btn)
         self._overview_stack.add_named(unpaired, "unpaired")
 
-        # Paired dashboard
         page = Adw.PreferencesPage()
 
-        # Group 1: Device & active transport
-        dev_group = Adw.PreferencesGroup(title="Устройство и транспорт")
+        dev_group = Adw.PreferencesGroup(title=m("group_device"))
 
-        self._device_row = Adw.ActionRow(title="Galaxy S24", subtitle="Проверка маршрута…")
+        self._device_row = Adw.ActionRow(title="Galaxy S24", subtitle=m("row_checking_route"))
         self._device_row.add_prefix(Gtk.Image.new_from_icon_name("phone-symbolic"))
-        self._transport_pill = Gtk.Label(label="Ожидание")
+        self._transport_pill = Gtk.Label(label=t("pill_waiting"))
         self._transport_pill.set_valign(Gtk.Align.CENTER)
         self._transport_pill.add_css_class("status-pill")
         self._transport_pill.add_css_class("pill-muted")
         self._device_row.add_suffix(self._transport_pill)
         dev_group.add(self._device_row)
 
-        self._bridge_row = Adw.ActionRow(title="Состояние моста", subtitle="—")
+        self._bridge_row = Adw.ActionRow(title=m("row_bridge_state"), subtitle="—")
         self._bridge_row.add_prefix(Gtk.Image.new_from_icon_name("network-transmit-receive-symbolic"))
         self._ws_pill = Gtk.Label(label="WSS —")
         self._ws_pill.set_valign(Gtk.Align.CENTER)
@@ -179,40 +186,36 @@ class AllInOneWindow(Adw.ApplicationWindow):
         dev_group.add(self._bridge_row)
         page.add(dev_group)
 
-        # Group 2: Quick Actions
-        actions_group = Adw.PreferencesGroup(title="Быстрые действия")
+        actions_group = Adw.PreferencesGroup(title=m("group_actions"))
 
         self._mount_row = Adw.ActionRow(
-            title="Сетевой диск (GNOME Files)",
+            title=m("row_mount_title"),
             subtitle="dav://127.0.0.1:18080/dav/",
         )
         self._mount_row.add_prefix(Gtk.Image.new_from_icon_name("folder-remote-symbolic"))
         mount_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         mount_box.set_valign(Gtk.Align.CENTER)
 
-        self._mount_btn = Gtk.Button(label="Примонтировать")
+        self._mount_btn = Gtk.Button(label=t("btn_mount"))
         self._mount_btn.add_css_class("suggested-action")
         self._mount_btn.connect("clicked", lambda *_: self._handle_mount_or_open())
         mount_box.append(self._mount_btn)
 
         self._umount_btn = Gtk.Button(icon_name="media-eject-symbolic")
-        self._umount_btn.set_tooltip_text("Размонтировать диск")
+        self._umount_btn.set_tooltip_text(t("tooltip_umount"))
         self._umount_btn.set_visible(False)
         self._umount_btn.connect("clicked", lambda *_: self._handle_umount())
         mount_box.append(self._umount_btn)
         self._mount_row.add_suffix(mount_box)
         actions_group.add(self._mount_row)
 
-        ring_row = Adw.ActionRow(
-            title="Найти телефон",
-            subtitle="Громкий сигнал будильника поверх беззвучного режима",
-        )
+        ring_row = Adw.ActionRow(title=m("row_ring_title"), subtitle=m("row_ring_sub"))
         ring_row.add_prefix(Gtk.Image.new_from_icon_name("audio-volume-high-symbolic"))
         ring_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         ring_box.set_valign(Gtk.Align.CENTER)
-        ring_start_btn = Gtk.Button(label="Позвонить")
+        ring_start_btn = Gtk.Button(label=t("btn_ring"))
         ring_start_btn.connect("clicked", lambda *_: self._handle_ring(stop=False))
-        ring_stop_btn = Gtk.Button(label="Стоп")
+        ring_stop_btn = Gtk.Button(label=t("btn_stop"))
         ring_stop_btn.connect("clicked", lambda *_: self._handle_ring(stop=True))
         ring_box.append(ring_start_btn)
         ring_box.append(ring_stop_btn)
@@ -220,15 +223,15 @@ class AllInOneWindow(Adw.ApplicationWindow):
         actions_group.add(ring_row)
 
         clip_quick_row = Adw.ActionRow(
-            title="Буфер обмена Wayland",
-            subtitle="Мгновенная синхронизация текста с Galaxy S24",
+            title=m("row_clip_quick_title"),
+            subtitle=m("row_clip_quick_sub"),
         )
         clip_quick_row.add_prefix(Gtk.Image.new_from_icon_name("edit-paste-symbolic"))
         clip_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         clip_box.set_valign(Gtk.Align.CENTER)
-        clip_push_btn = Gtk.Button(label="Отправить")
+        clip_push_btn = Gtk.Button(label=t("btn_send"))
         clip_push_btn.connect("clicked", lambda *_: self._handle_push_wayland_clipboard())
-        clip_pull_btn = Gtk.Button(label="Запросить")
+        clip_pull_btn = Gtk.Button(label=t("btn_pull"))
         clip_pull_btn.connect("clicked", lambda *_: self._handle_pull_clipboard())
         clip_box.append(clip_push_btn)
         clip_box.append(clip_pull_btn)
@@ -236,131 +239,137 @@ class AllInOneWindow(Adw.ApplicationWindow):
         actions_group.add(clip_quick_row)
         page.add(actions_group)
 
-        # Group 3: Local Laptop Telemetry (ASUS / GNOME)
-        laptop_group = Adw.PreferencesGroup(title="Этот ноутбук (ASUS ROG / GNOME)")
-        push_tel_btn = Gtk.Button(label="Отправить на S24")
+        laptop_group = Adw.PreferencesGroup(title=m("group_laptop"))
+        push_tel_btn = Gtk.Button(label=t("btn_push_s24"))
         push_tel_btn.set_valign(Gtk.Align.CENTER)
         push_tel_btn.connect("clicked", lambda *_: self._handle_push_telemetry())
         laptop_group.set_header_suffix(push_tel_btn)
 
-        self._laptop_batt_row = Adw.ActionRow(title="Питание и лимит", subtitle="—")
+        self._laptop_batt_row = Adw.ActionRow(title=m("row_laptop_batt"), subtitle="—")
         self._laptop_batt_row.add_prefix(Gtk.Image.new_from_icon_name("battery-good-symbolic"))
         laptop_group.add(self._laptop_batt_row)
 
-        self._laptop_therm_row = Adw.ActionRow(title="Температура и охлаждение", subtitle="—")
+        self._laptop_therm_row = Adw.ActionRow(title=m("row_laptop_therm"), subtitle="—")
         self._laptop_therm_row.add_prefix(Gtk.Image.new_from_icon_name("sensors-temperature-symbolic"))
         laptop_group.add(self._laptop_therm_row)
 
-        self._laptop_mode_row = Adw.ActionRow(title="Профили и графика", subtitle="—")
+        self._laptop_mode_row = Adw.ActionRow(title=m("row_laptop_mode"), subtitle="—")
         self._laptop_mode_row.add_prefix(Gtk.Image.new_from_icon_name("preferences-system-symbolic"))
         laptop_group.add(self._laptop_mode_row)
         page.add(laptop_group)
 
         self._overview_stack.add_named(page, "paired")
         self._view_stack.add_titled_with_icon(
-            self._overview_stack, "overview", "Обзор", "phone-symbolic"
+            self._overview_stack, "overview", t("tab_overview"), "phone-symbolic"
         )
 
-    # ------------------------------------------------------------------ Page 2: Activity (Clipboard & Share)
+    # ------------------------------------------------------------------ Page 2: Activity
     def _build_activity_page(self) -> None:
+        t = self._t
+        m = self._m
         page = Adw.PreferencesPage()
 
-        # Quick text push entry
-        send_group = Adw.PreferencesGroup(title="Отправить текст на S24")
-        self._clip_entry = Adw.EntryRow(title="Текст, ссылка или 2FA-код")
+        send_group = Adw.PreferencesGroup(title=m("group_send_text"))
+        self._clip_entry = Adw.EntryRow(title=m("entry_clip_title"))
         self._clip_entry.set_show_apply_button(True)
         self._clip_entry.connect("apply", lambda *_: self._handle_send_entry_text())
         send_group.add(self._clip_entry)
 
         self._clip_sensitive_switch = Adw.SwitchRow(
-            title="Пометить как чувствительный (2FA / пароль)",
-            subtitle="Скрывает предпросмотр в буфере Android 16",
+            title=m("sw_clip_sensitive_title"),
+            subtitle=m("sw_clip_sensitive_sub"),
         )
         send_group.add(self._clip_sensitive_switch)
         page.add(send_group)
 
-        # Clipboard history
-        self._clip_group = Adw.PreferencesGroup(title="История буфера обмена")
+        self._clip_group = Adw.PreferencesGroup(title=m("group_clip_history"))
         page.add(self._clip_group)
 
-        # Received shares
-        self._share_group = Adw.PreferencesGroup(title="Входящие файлы и ссылки")
-        open_dl_btn = Gtk.Button(label="Открыть папку")
+        self._share_group = Adw.PreferencesGroup(title=m("group_shares"))
+        open_dl_btn = Gtk.Button(label=t("btn_open_folder"))
         open_dl_btn.set_valign(Gtk.Align.CENTER)
         open_dl_btn.connect("clicked", lambda *_: self._open_downloads_dir())
         self._share_group.set_header_suffix(open_dl_btn)
         page.add(self._share_group)
 
-        # Events log (Calls / 2FA / DND)
-        self._events_group = Adw.PreferencesGroup(title="Звонки, 2FA и DND")
+        self._events_group = Adw.PreferencesGroup(title=m("group_events"))
         page.add(self._events_group)
 
         self._view_stack.add_titled_with_icon(
-            page, "activity", "Обмен", "folder-download-symbolic"
+            page, "activity", t("tab_activity"), "folder-download-symbolic"
         )
 
     # ------------------------------------------------------------------ Page 3: Routes
     def _build_routes_page(self) -> None:
+        t = self._t
+        m = self._m
         page = Adw.PreferencesPage()
         self._routes_group = Adw.PreferencesGroup(
-            title="Каскад маршрутов до S24",
-            description="Приоритет: P1 USB (ADB) → P2 Wi-Fi / Хотспот → P3 WireGuard",
+            title=m("group_routes"),
+            description=m("group_routes_desc"),
         )
 
         btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         btn_box.set_valign(Gtk.Align.CENTER)
-        probe_btn = Gtk.Button(label="Проверить все")
+        probe_btn = Gtk.Button(label=t("btn_probe_all"))
         probe_btn.add_css_class("suggested-action")
         probe_btn.connect("clicked", lambda *_: self._handle_probe_routes())
         btn_box.append(probe_btn)
         self._routes_group.set_header_suffix(btn_box)
 
         placeholder = Adw.ActionRow(
-            title="Нажмите «Проверить все» для диагностики маршрутов",
-            subtitle="Проверка USB, Default Gateway, Avahi и WireGuard занимает менее 1 с",
+            title=m("routes_placeholder_title"),
+            subtitle=m("routes_placeholder_sub"),
         )
         self._route_rows.append(placeholder)
         self._routes_group.add(placeholder)
         page.add(self._routes_group)
 
         self._view_stack.add_titled_with_icon(
-            page, "routes", "Маршруты", "network-wired-symbolic"
+            page, "routes", t("tab_routes"), "network-wired-symbolic"
         )
 
     # ------------------------------------------------------------------ Page 4: Settings
     def _build_settings_page(self) -> None:
+        t = self._t
+        m = self._m
         page = Adw.PreferencesPage()
 
-        modules_group = Adw.PreferencesGroup(title="Модули компаньона")
+        # Language selector group
+        appearance_group = Adw.PreferencesGroup(title=m("group_appearance"))
+        self._lang_combo = Adw.ComboRow(
+            title=m("row_language_title"),
+            subtitle=m("row_language_sub"),
+        )
+        lang_model = Gtk.StringList.new(self._translator.language_display_labels())
+        self._lang_combo.set_model(lang_model)
+        self._syncing_controls = True
+        try:
+            self._lang_combo.set_selected(LANGUAGE_CHOICES.index(self._translator.choice))
+        finally:
+            self._syncing_controls = False
+        self._lang_combo.connect("notify::selected", self._on_language_selected)
+        appearance_group.add(self._lang_combo)
+        page.add(appearance_group)
+
+        modules_group = Adw.PreferencesGroup(title=m("group_modules"))
         self._sw_clip_in = self._make_setting_switch(
-            "clipboard_auto_apply",
-            "Принимать буфер с S24",
-            "Автоматически записывать текст и скриншоты с телефона в Wayland-буфер",
+            "clipboard_auto_apply", m("sw_clip_in_title"), m("sw_clip_in_sub")
         )
         self._sw_clip_out = self._make_setting_switch(
-            "clipboard_auto_push",
-            "Автоотправка буфера Wayland на S24",
-            "Отслеживать копирование через wl-paste --watch",
+            "clipboard_auto_push", m("sw_clip_out_title"), m("sw_clip_out_sub")
         )
         self._sw_share_open = self._make_setting_switch(
-            "share_auto_open_urls",
-            "Автоматически открывать входящие ссылки",
-            "Открывать ссылки из меню «Поделиться» S24 в браузере по умолчанию",
+            "share_auto_open_urls", m("sw_share_open_title"), m("sw_share_open_sub")
         )
         self._sw_call_pause = self._make_setting_switch(
-            "call_pause_media",
-            "Автопауза медиа при входящем звонке",
-            "Ставить на паузу плееры и браузер по MPRIS D-Bus",
+            "call_pause_media", m("sw_call_pause_title"), m("sw_call_pause_sub")
         )
         self._sw_dnd = self._make_setting_switch(
-            "dnd_sync_enabled",
-            "Двусторонняя синхронизация DND",
-            "Синхронизировать «Не беспокоить» GNOME и Galaxy S24",
+            "dnd_sync_enabled", m("sw_dnd_title"), m("sw_dnd_sub")
         )
         self._sw_telemetry = self._make_setting_switch(
-            "telemetry_enabled",
-            "Отправлять телеметрию ноутбука на S24",
-            "Передавать заряд, CPU, кулер, asusctl и режим GNOME каждые 30 с",
+            "telemetry_enabled", m("sw_telemetry_title"), m("sw_telemetry_sub")
         )
         for sw in (
             self._sw_clip_in,
@@ -373,47 +382,47 @@ class AllInOneWindow(Adw.ApplicationWindow):
             modules_group.add(sw)
         page.add(modules_group)
 
-        sys_group = Adw.PreferencesGroup(title="Система и безопасность")
+        sys_group = Adw.PreferencesGroup(title=m("group_system"))
 
         self._downloads_row = Adw.ActionRow(
-            title="Папка загрузок Share",
+            title=m("row_downloads_title"),
             subtitle="~/Downloads/AllInOne",
         )
-        open_btn = Gtk.Button(label="Открыть")
+        open_btn = Gtk.Button(label=t("btn_open"))
         open_btn.set_valign(Gtk.Align.CENTER)
         open_btn.connect("clicked", lambda *_: self._open_downloads_dir())
         self._downloads_row.add_suffix(open_btn)
         sys_group.add(self._downloads_row)
 
         self._portal_row = Adw.ActionRow(
-            title="Разрешение слайдов Wayland (Remote Desktop)",
-            subtitle="Проверка…",
+            title=m("row_portal_title"),
+            subtitle=m("row_checking_route"),
         )
-        reset_portal_btn = Gtk.Button(label="Сбросить токен")
+        reset_portal_btn = Gtk.Button(label=t("btn_reset_token"))
         reset_portal_btn.set_valign(Gtk.Align.CENTER)
         reset_portal_btn.connect("clicked", lambda *_: self._handle_clear_portal_token())
         self._portal_row.add_suffix(reset_portal_btn)
         sys_group.add(self._portal_row)
 
         daemon_row = Adw.ActionRow(
-            title="Фоновый сервис (systemd --user)",
+            title=m("row_daemon_title"),
             subtitle="allinone-daemon.service",
         )
-        restart_btn = Gtk.Button(label="Перезапустить")
+        restart_btn = Gtk.Button(label=t("btn_restart"))
         restart_btn.set_valign(Gtk.Align.CENTER)
         restart_btn.connect("clicked", lambda *_: self._control_daemon("restart"))
         daemon_row.add_suffix(restart_btn)
         sys_group.add(daemon_row)
 
         pair_row = Adw.ActionRow(
-            title="Спаривание и TLS-отпечаток",
-            subtitle="Обновить токен и SHA-256 отпечаток сертификата S24",
+            title=m("row_pair_title"),
+            subtitle=m("row_pair_sub"),
         )
         pair_btns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         pair_btns.set_valign(Gtk.Align.CENTER)
-        repair_btn = Gtk.Button(label="Переспарить…")
+        repair_btn = Gtk.Button(label=t("btn_repair"))
         repair_btn.connect("clicked", lambda *_: self._open_pair_dialog())
-        unpair_btn = Gtk.Button(label="Удалить")
+        unpair_btn = Gtk.Button(label=t("btn_remove"))
         unpair_btn.add_css_class("destructive-action")
         unpair_btn.connect("clicked", lambda *_: self._confirm_unpair())
         pair_btns.append(repair_btn)
@@ -423,7 +432,7 @@ class AllInOneWindow(Adw.ApplicationWindow):
         page.add(sys_group)
 
         self._view_stack.add_titled_with_icon(
-            page, "settings", "Настройки", "emblem-system-symbolic"
+            page, "settings", t("tab_settings"), "emblem-system-symbolic"
         )
 
     def _make_setting_switch(self, key: str, title: str, subtitle: str) -> Adw.SwitchRow:
@@ -453,7 +462,7 @@ class AllInOneWindow(Adw.ApplicationWindow):
         def _on_err(exc: Exception) -> None:
             self._refresh_in_flight = False
             self._refresh_btn.set_sensitive(True)
-            self._show_toast(f"Ошибка обновления: {exc}")
+            self._show_toast(self._t("toast_refresh_err", err=exc))
 
         run_async_in_thread(
             lambda: self._backend.fetch_dashboard(refresh=refresh_route),
@@ -468,10 +477,19 @@ class AllInOneWindow(Adw.ApplicationWindow):
         label.add_css_class(style)
 
     def _apply_dashboard(self, data: dict[str, Any]) -> None:
+        t = self._t
         self._latest_dashboard = data
         status = data.get("status") or {}
         daemon_running = bool(status.get("daemon_running"))
         paired = bool(status.get("paired"))
+
+        # Sync language choice if daemon config changed externally
+        settings = data.get("settings")
+        if isinstance(settings, dict):
+            saved_lang = str(settings.get("language") or "system")
+            if saved_lang in LANGUAGE_CHOICES and saved_lang != self._translator.choice:
+                self._rebuild_for_language(saved_lang)
+                return
 
         self._daemon_banner.set_revealed(not daemon_running)
         self._overview_stack.set_visible_child_name("paired" if paired else "unpaired")
@@ -480,10 +498,12 @@ class AllInOneWindow(Adw.ApplicationWindow):
             dev_name = str(status.get("device_name") or "Galaxy S24")
             fp = str(status.get("cert_sha256_prefix") or "")
             route = status.get("route")
-            self._device_row.set_title(dev_name)
+            self._device_row.set_title(GLib.markup_escape_text(dev_name))
             if route:
                 self._device_row.set_subtitle(
-                    f"{route['host']}:{route['port']} · {route['source']} · fp:{fp}…"
+                    GLib.markup_escape_text(
+                        f"{route['host']}:{route['port']} · {route['source']} · fp:{fp}…"
+                    )
                 )
                 pill_style = (
                     "pill-active"
@@ -492,83 +512,90 @@ class AllInOneWindow(Adw.ApplicationWindow):
                 )
                 self._set_pill(
                     self._transport_pill,
-                    f"{route['label']} · {route['latency_ms']} мс",
+                    f"{route['label']} · {route['latency_ms']} {t('ms_unit')}",
                     pill_style,
                 )
             else:
-                self._device_row.set_subtitle(
-                    f"Недоступен по USB, Wi-Fi и WireGuard · fp:{fp}…"
-                )
-                self._set_pill(self._transport_pill, "Отключён", "pill-muted")
+                self._device_row.set_subtitle(t("sub_unreachable", fp=fp))
+                self._set_pill(self._transport_pill, t("pill_disconnected"), "pill-muted")
 
             dev_st = status.get("device_status")
             if dev_st:
-                chg = "заряжается" if dev_st.get("is_charging") else "от батареи"
-                dav = "WebDAV вкл" if dev_st.get("webdav_enabled") else "WebDAV выкл"
+                chg = t("chg_charging") if dev_st.get("is_charging") else t("chg_battery")
+                dav = t("dav_on") if dev_st.get("webdav_enabled") else t("dav_off")
                 self._bridge_row.set_subtitle(
-                    f"Батарея {dev_st.get('battery_percent')}% ({chg}) · {dav} · {dev_st.get('access_policy')}"
+                    t(
+                        "sub_bridge_details",
+                        pct=dev_st.get("battery_percent"),
+                        chg=chg,
+                        dav=dav,
+                        policy=dev_st.get("access_policy"),
+                    )
                 )
             else:
-                self._bridge_row.set_subtitle("Нет активного ответа /api/status")
+                self._bridge_row.set_subtitle(t("sub_no_api_status"))
 
             if status.get("ws_connected"):
-                self._set_pill(self._ws_pill, "WSS подключён", "pill-active")
+                self._set_pill(self._ws_pill, t("pill_ws_connected"), "pill-active")
             elif daemon_running:
-                self._set_pill(self._ws_pill, "WSS ожидание", "pill-warn")
+                self._set_pill(self._ws_pill, t("pill_ws_waiting"), "pill-warn")
             else:
-                self._set_pill(self._ws_pill, "Демон остановлен", "pill-muted")
+                self._set_pill(self._ws_pill, t("pill_daemon_stopped"), "pill-muted")
 
-            # Mount row
             gvfs_mounted = bool(status.get("gvfs_mounted"))
             gvfs_path = status.get("gvfs_path")
             dav_uri = str(status.get("dav_uri") or "dav://127.0.0.1:18080/dav/")
             if gvfs_mounted and gvfs_path:
-                self._mount_row.set_subtitle(f"Примонтирован: {gvfs_path}")
-                self._mount_btn.set_label("Открыть в Файлах")
+                self._mount_row.set_subtitle(
+                    GLib.markup_escape_text(t("sub_mounted", path=gvfs_path))
+                )
+                self._mount_btn.set_label(t("btn_open_files"))
                 self._umount_btn.set_visible(True)
             else:
-                self._mount_row.set_subtitle(f"Не примонтирован · {dav_uri}")
-                self._mount_btn.set_label("Примонтировать")
+                self._mount_row.set_subtitle(
+                    GLib.markup_escape_text(t("sub_not_mounted", uri=dav_uri))
+                )
+                self._mount_btn.set_label(t("btn_mount"))
                 self._umount_btn.set_visible(False)
 
-        # Laptop telemetry
         tel = status.get("laptop_telemetry")
         if tel:
-            chg = "заряжается" if tel.get("is_charging") else "от батареи"
+            chg = t("chg_charging") if tel.get("is_charging") else t("chg_battery")
             limit = tel.get("charge_limit_percent")
-            limit_str = f" · лимит {limit}%" if limit is not None else ""
+            limit_str = t("sub_limit", limit=limit) if limit is not None else ""
+            uptime_str = t(
+                "sub_uptime",
+                uptime=self._translator.format_uptime(int(tel.get("uptime_sec", 0))),
+            )
             self._laptop_batt_row.set_subtitle(
-                f"{tel.get('battery_percent')}% ({chg}){limit_str} · uptime {_format_uptime_sec(tel.get('uptime_sec', 0))}"
+                f"{tel.get('battery_percent')}% ({chg}){limit_str}{uptime_str}"
             )
             cpu = f"{tel['cpu_temp_c']}°C" if tel.get("cpu_temp_c") is not None else "—"
             fan = f"{tel['fan_rpm']} RPM" if tel.get("fan_rpm") is not None else "—"
-            self._laptop_therm_row.set_subtitle(f"CPU {cpu} · Кулер {fan}")
-            asus_p = tel.get("power_profile") or "—"
-            gnome_m = tel.get("system_power_mode") or "—"
-            gpu_m = tel.get("gpu_mode") or "—"
+            self._laptop_therm_row.set_subtitle(t("sub_thermals", cpu=cpu, fan=fan))
             self._laptop_mode_row.set_subtitle(
-                f"asusctl: {asus_p} · GNOME: {gnome_m} · GPU: {gpu_m}"
+                t(
+                    "sub_modes",
+                    asus=tel.get("power_profile") or "—",
+                    gnome=tel.get("system_power_mode") or "—",
+                    gpu=tel.get("gpu_mode") or "—",
+                )
             )
 
-        # Activity lists
         self._rebuild_clipboard_list(data.get("clipboard_history") or [])
         self._rebuild_share_list(data.get("share_history") or [])
         self._rebuild_events_list(data.get("events") or [])
 
-        # Settings
         dl_dir = str(status.get("downloads_dir") or "~/Downloads/AllInOne")
-        self._downloads_row.set_subtitle(dl_dir)
+        self._downloads_row.set_subtitle(GLib.markup_escape_text(dl_dir))
 
         has_token = bool(data.get("has_remote_restore_token"))
         self._portal_row.set_subtitle(
-            "Токен сохранён — окно Remote Desktop больше не запрашивается"
-            if has_token
-            else "Токен ещё не сохранён (появится после первого нажатия слайда)"
+            t("sub_portal_saved") if has_token else t("sub_portal_missing")
         )
 
-        settings = data.get("settings")
         if isinstance(settings, dict):
-            self._syncing_switches = True
+            self._syncing_controls = True
             try:
                 self._sw_clip_in.set_active(bool(settings.get("clipboard_auto_apply", True)))
                 self._sw_clip_out.set_active(bool(settings.get("clipboard_auto_push", True)))
@@ -577,12 +604,13 @@ class AllInOneWindow(Adw.ApplicationWindow):
                 self._sw_dnd.set_active(bool(settings.get("dnd_sync_enabled", True)))
                 self._sw_telemetry.set_active(bool(settings.get("telemetry_enabled", True)))
             finally:
-                self._syncing_switches = False
+                self._syncing_controls = False
 
     def _rebuild_clipboard_list(self, items: list[dict[str, Any]]) -> None:
+        t = self._t
         _clear_listbox_group(self._clip_group, self._clip_rows)
         if not items:
-            row = Adw.ActionRow(title="История пуста", subtitle="Скопированные тексты и скриншоты появятся здесь")
+            row = Adw.ActionRow(title=t("empty_clip_title"), subtitle=t("empty_clip_sub"))
             self._clip_rows.append(row)
             self._clip_group.add(row)
             return
@@ -591,35 +619,37 @@ class AllInOneWindow(Adw.ApplicationWindow):
             sensitive = bool(item.get("sensitive"))
             raw_text = str(item.get("text") or "")
             preview = "••••••••••••" if sensitive else raw_text.replace("\n", " ")[:90]
-            direction = "← Получено" if item.get("direction") == "incoming" else "→ Отправлено"
+            direction = (
+                t("dir_incoming")
+                if item.get("direction") == "incoming"
+                else t("dir_outgoing")
+            )
             ts = _format_ts(int(item.get("timestamp_ms") or 0))
             row = Adw.ActionRow(
                 title=GLib.markup_escape_text(preview),
-                subtitle=f"{direction} · {item.get('peer', 'S24')} · {ts}",
+                subtitle=GLib.markup_escape_text(f"{direction} · {item.get('peer', 'S24')} · {ts}"),
             )
             if not raw_text.startswith("[Image "):
                 copy_btn = Gtk.Button(icon_name="edit-copy-symbolic")
                 copy_btn.set_valign(Gtk.Align.CENTER)
-                copy_btn.set_tooltip_text("Скопировать в буфер Wayland")
-                copy_btn.connect("clicked", lambda _b, t=raw_text: self._copy_local(t))
+                copy_btn.set_tooltip_text(t("tooltip_copy_wayland"))
+                copy_btn.connect("clicked", lambda _b, txt=raw_text: self._copy_local(txt))
                 row.add_suffix(copy_btn)
             self._clip_rows.append(row)
             self._clip_group.add(row)
 
     def _rebuild_share_list(self, items: list[dict[str, Any]]) -> None:
+        t = self._t
         _clear_listbox_group(self._share_group, self._share_rows)
         if not items:
-            row = Adw.ActionRow(
-                title="Входящих файлов пока нет",
-                subtitle="Поделитесь фото, файлом или ссылкой с Galaxy S24 через AllInOne",
-            )
+            row = Adw.ActionRow(title=t("empty_shares_title"), subtitle=t("empty_shares_sub"))
             self._share_rows.append(row)
             self._share_group.add(row)
             return
 
         for item in items[:15]:
             kind = str(item.get("kind") or "file").upper()
-            title = str(item.get("title") or "Элемент")
+            title = str(item.get("title") or "Item")
             detail = str(item.get("detail") or "")
             ts = _format_ts(int(item.get("timestamp_ms") or 0))
             row = Adw.ActionRow(
@@ -630,16 +660,19 @@ class AllInOneWindow(Adw.ApplicationWindow):
             if local_path:
                 open_btn = Gtk.Button(icon_name="document-open-symbolic")
                 open_btn.set_valign(Gtk.Align.CENTER)
-                open_btn.set_tooltip_text("Открыть файл")
-                open_btn.connect("clicked", lambda _b, p=str(local_path): self._backend.open_path_or_uri(p))
+                open_btn.set_tooltip_text(t("tooltip_open_file"))
+                open_btn.connect(
+                    "clicked", lambda _b, p=str(local_path): self._backend.open_path_or_uri(p)
+                )
                 row.add_suffix(open_btn)
             self._share_rows.append(row)
             self._share_group.add(row)
 
     def _rebuild_events_list(self, items: list[dict[str, Any]]) -> None:
+        t = self._t
         _clear_listbox_group(self._events_group, self._event_rows)
         if not items:
-            row = Adw.ActionRow(title="Событий пока нет", subtitle="Входящие звонки, 2FA-коды и переключения DND")
+            row = Adw.ActionRow(title=t("empty_events_title"), subtitle=t("empty_events_sub"))
             self._event_rows.append(row)
             self._events_group.add(row)
             return
@@ -654,6 +687,27 @@ class AllInOneWindow(Adw.ApplicationWindow):
             self._events_group.add(row)
 
     # ------------------------------------------------------------------ Actions
+    def _on_language_selected(self, combo: Adw.ComboRow, _pspec) -> None:
+        if self._syncing_controls:
+            return
+        idx = int(combo.get_selected())
+        if not (0 <= idx < len(LANGUAGE_CHOICES)):
+            return
+        choice = LANGUAGE_CHOICES[idx]
+        if choice == self._translator.choice:
+            return
+
+        # Rebuild immediately for snappy UX, then persist in background
+        if isinstance(self._latest_dashboard.get("settings"), dict):
+            self._latest_dashboard["settings"]["language"] = choice
+        self._rebuild_for_language(choice)
+
+        run_async_in_thread(
+            lambda: self._backend.update_settings({"language": choice}),
+            on_success=lambda _r: self._show_toast(self._t("toast_settings_saved")),
+            on_error=lambda exc: self._show_toast(self._t("toast_settings_err", err=exc)),
+        )
+
     def _handle_mount_or_open(self) -> None:
         status = self._latest_dashboard.get("status") or {}
         if status.get("gvfs_mounted") and status.get("gvfs_path"):
@@ -665,14 +719,14 @@ class AllInOneWindow(Adw.ApplicationWindow):
         def _ok(res: dict[str, Any]) -> None:
             self._mount_btn.set_sensitive(True)
             if res.get("ok"):
-                self._show_toast("Диск S24 примонтирован в GNOME Files")
+                self._show_toast(self._t("toast_mounted"))
             else:
-                self._show_toast(str(res.get("message") or "Не удалось примонтировать"))
+                self._show_toast(str(res.get("message") or self._t("toast_mount_fail")))
             self._refresh_dashboard(refresh_route=False)
 
         def _err(exc: Exception) -> None:
             self._mount_btn.set_sensitive(True)
-            self._show_toast(f"Ошибка монтирования: {exc}")
+            self._show_toast(self._t("toast_mount_err", err=exc))
 
         run_async_in_thread(
             lambda: self._backend.mount(open_files=True),
@@ -684,19 +738,19 @@ class AllInOneWindow(Adw.ApplicationWindow):
         run_async_in_thread(
             lambda: self._backend.umount(),
             on_success=lambda _r: (
-                self._show_toast("Диск S24 размонтирован"),
+                self._show_toast(self._t("toast_unmounted")),
                 self._refresh_dashboard(refresh_route=False),
             ),
-            on_error=lambda exc: self._show_toast(f"Ошибка размонтирования: {exc}"),
+            on_error=lambda exc: self._show_toast(self._t("toast_umount_err", err=exc)),
         )
 
     def _handle_ring(self, *, stop: bool) -> None:
         run_async_in_thread(
             lambda: self._backend.ring(stop=stop, duration_sec=30),
             on_success=lambda _r: self._show_toast(
-                "Сигнал остановлен" if stop else "Телефон звонит (30 с)…"
+                self._t("toast_ring_stopped") if stop else self._t("toast_ring_started")
             ),
-            on_error=lambda exc: self._show_toast(f"Ошибка: {exc}"),
+            on_error=lambda exc: self._show_toast(self._t("toast_err", err=exc)),
         )
 
     def _handle_push_wayland_clipboard(self) -> None:
@@ -704,7 +758,7 @@ class AllInOneWindow(Adw.ApplicationWindow):
             lambda: self._backend.push_clipboard(None),
             on_success=lambda res: (
                 self._show_toast(
-                    "Буфер отправлен на S24" if res.get("sent") else "WSS не подключён"
+                    self._t("toast_clip_sent") if res.get("sent") else self._t("toast_ws_offline")
                 ),
                 self._refresh_dashboard(refresh_route=False),
             ),
@@ -720,61 +774,67 @@ class AllInOneWindow(Adw.ApplicationWindow):
         def _ok(res: dict[str, Any]) -> None:
             if res.get("sent"):
                 self._clip_entry.set_text("")
-                self._show_toast("Текст отправлен на S24")
+                self._show_toast(self._t("toast_text_sent"))
                 self._refresh_dashboard(refresh_route=False)
             else:
-                self._show_toast("WSS не подключён к S24")
+                self._show_toast(self._t("toast_ws_offline"))
 
         run_async_in_thread(
             lambda: self._backend.push_clipboard(text, sensitive=sensitive),
             on_success=_ok,
-            on_error=lambda exc: self._show_toast(f"Ошибка отправки: {exc}"),
+            on_error=lambda exc: self._show_toast(self._t("toast_err", err=exc)),
         )
 
     def _handle_pull_clipboard(self) -> None:
         run_async_in_thread(
             lambda: self._backend.pull_clipboard(),
             on_success=lambda res: self._show_toast(
-                "Запрос буфера отправлен на S24" if res.get("requested") else "WSS не подключён"
+                self._t("toast_clip_requested")
+                if res.get("requested")
+                else self._t("toast_ws_offline")
             ),
-            on_error=lambda exc: self._show_toast(f"Ошибка: {exc}"),
+            on_error=lambda exc: self._show_toast(self._t("toast_err", err=exc)),
         )
 
     def _copy_local(self, text: str) -> None:
         run_async_in_thread(
             lambda: self._backend.copy_local_text(text),
-            on_success=lambda _ok: self._show_toast("Скопировано в буфер Wayland"),
-            on_error=lambda exc: self._show_toast(f"Ошибка: {exc}"),
+            on_success=lambda _ok: self._show_toast(self._t("toast_copied_local")),
+            on_error=lambda exc: self._show_toast(self._t("toast_err", err=exc)),
         )
 
     def _handle_push_telemetry(self) -> None:
         run_async_in_thread(
             lambda: self._backend.push_telemetry(),
             on_success=lambda _r: (
-                self._show_toast("Телеметрия обновлена и отправлена на S24"),
+                self._show_toast(self._t("toast_telemetry_sent")),
                 self._refresh_dashboard(refresh_route=False),
             ),
-            on_error=lambda exc: self._show_toast(f"Ошибка: {exc}"),
+            on_error=lambda exc: self._show_toast(self._t("toast_err", err=exc)),
         )
 
     def _handle_probe_routes(self) -> None:
+        t = self._t
+
         def _ok(res: dict[str, Any]) -> None:
             _clear_listbox_group(self._routes_group, self._route_rows)
             routes = res.get("routes") or []
             if not routes:
-                row = Adw.ActionRow(title="Кандидаты маршрутов не найдены")
+                row = Adw.ActionRow(title=t("routes_none"))
                 self._route_rows.append(row)
                 self._routes_group.add(row)
                 return
             for item in routes:
                 ok = bool(item.get("ok"))
                 detail = (
-                    f"{item['latency_ms']} мс · {item['source']}"
+                    f"{item['latency_ms']} {t('ms_unit')} · {item['source']}"
                     if ok
-                    else f"{item['source']} · {item.get('error') or 'недоступен'}"
+                    else f"{item['source']} · {item.get('error') or t('route_unreachable')}"
                 )
                 row = Adw.ActionRow(
-                    title=f"P{item['priority_rank']} · {item['label']} ({item['host']}:{item['port']})",
+                    title=GLib.markup_escape_text(
+                        f"P{item['priority_rank']} · {item['label']} ({item['host']}:{item['port']})"
+                    ),
                     subtitle=GLib.markup_escape_text(detail),
                 )
                 badge = Gtk.Label(label="OK" if ok else "FAIL")
@@ -784,39 +844,43 @@ class AllInOneWindow(Adw.ApplicationWindow):
                 row.add_suffix(badge)
                 self._route_rows.append(row)
                 self._routes_group.add(row)
-            self._show_toast(f"Проверено маршрутов: {len(routes)}")
+            self._show_toast(t("toast_routes_probed", count=len(routes)))
 
         run_async_in_thread(
             lambda: self._backend.fetch_routes(),
             on_success=_ok,
-            on_error=lambda exc: self._show_toast(f"Ошибка диагностики: {exc}"),
+            on_error=lambda exc: self._show_toast(t("toast_routes_err", err=exc)),
         )
 
     def _on_setting_toggled(self, switch: Adw.SwitchRow, _pspec, key: str) -> None:
-        if self._syncing_switches:
+        if self._syncing_controls:
             return
         value = bool(switch.get_active())
         run_async_in_thread(
             lambda: self._backend.update_settings({key: value}),
-            on_success=lambda _r: self._show_toast("Настройки применены"),
-            on_error=lambda exc: self._show_toast(f"Ошибка сохранения: {exc}"),
+            on_success=lambda _r: self._show_toast(self._t("toast_settings_saved")),
+            on_error=lambda exc: self._show_toast(self._t("toast_settings_err", err=exc)),
         )
 
     def _handle_clear_portal_token(self) -> None:
         run_async_in_thread(
             lambda: self._backend.clear_remote_token(),
             on_success=lambda _r: (
-                self._show_toast("Токен Remote Desktop сброшен"),
+                self._show_toast(self._t("toast_portal_cleared")),
                 self._refresh_dashboard(refresh_route=False),
             ),
-            on_error=lambda exc: self._show_toast(f"Ошибка: {exc}"),
+            on_error=lambda exc: self._show_toast(self._t("toast_err", err=exc)),
         )
 
     def _control_daemon(self, action: str) -> None:
         run_async_in_thread(
             lambda: self._backend.control_systemd_daemon(action),
             on_success=lambda _ok: (
-                self._show_toast("Демон перезапущен" if action == "restart" else "Демон запущен"),
+                self._show_toast(
+                    self._t("toast_daemon_restarted")
+                    if action == "restart"
+                    else self._t("toast_daemon_started")
+                ),
                 self._refresh_dashboard(refresh_route=True),
             ),
             on_error=lambda exc: self._show_toast(f"systemd: {exc}"),
@@ -827,22 +891,25 @@ class AllInOneWindow(Adw.ApplicationWindow):
             run_async_in_thread(
                 lambda: self._backend.pair(raw_json),
                 on_success=lambda res: (
-                    self._show_toast(f"Спарено с {res.get('device_name', 'S24')}"),
+                    self._show_toast(
+                        self._t("toast_paired", device=res.get("device_name", "S24"))
+                    ),
                     self._refresh_dashboard(refresh_route=True),
                 ),
-                on_error=lambda exc: self._show_toast(f"Ошибка спаривания: {exc}"),
+                on_error=lambda exc: self._show_toast(self._t("toast_pair_err", err=exc)),
             )
 
-        dialog = PairDialog(on_submit=_submit)
+        dialog = PairDialog(on_submit=_submit, translator=self._translator)
         dialog.present(self)
 
     def _confirm_unpair(self) -> None:
+        t = self._t
         dlg = Adw.AlertDialog(
-            heading="Удалить спаривание?",
-            body="Токен и SHA-256 отпечаток сертификата будут удалены из GNOME Keyring.",
+            heading=t("dlg_unpair_heading"),
+            body=t("dlg_unpair_body"),
         )
-        dlg.add_response("cancel", "Отмена")
-        dlg.add_response("unpair", "Удалить")
+        dlg.add_response("cancel", t("btn_cancel"))
+        dlg.add_response("unpair", t("btn_remove"))
         dlg.set_response_appearance("unpair", Adw.ResponseAppearance.DESTRUCTIVE)
         dlg.set_default_response("cancel")
         dlg.set_close_response("cancel")
@@ -853,10 +920,10 @@ class AllInOneWindow(Adw.ApplicationWindow):
             run_async_in_thread(
                 lambda: self._backend.unpair(),
                 on_success=lambda _r: (
-                    self._show_toast("Спаривание удалено"),
+                    self._show_toast(t("toast_unpaired")),
                     self._refresh_dashboard(refresh_route=False),
                 ),
-                on_error=lambda exc: self._show_toast(f"Ошибка: {exc}"),
+                on_error=lambda exc: self._show_toast(t("toast_err", err=exc)),
             )
 
         dlg.connect("response", _on_response)

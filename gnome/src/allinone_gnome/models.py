@@ -106,6 +106,7 @@ class PairingPayload:
 class CompanionSettings:
     """User-configurable toggles for GNOME companion modules."""
 
+    language: str = "system"  # "system" | "ru" | "en" | "pl"
     clipboard_auto_apply: bool = True
     clipboard_auto_push: bool = True
     share_auto_open_urls: bool = True
@@ -121,7 +122,10 @@ class CompanionSettings:
     def from_dict(cls, data: dict[str, Any] | None) -> CompanionSettings:
         if not isinstance(data, dict):
             return cls()
+        raw_lang = str(data.get("language") or "system").strip().lower()
+        language = raw_lang if raw_lang in ("system", "ru", "en", "pl") else "system"
         return cls(
+            language=language,
             clipboard_auto_apply=bool(data.get("clipboard_auto_apply", True)),
             clipboard_auto_push=bool(data.get("clipboard_auto_push", True)),
             share_auto_open_urls=bool(data.get("share_auto_open_urls", True)),
