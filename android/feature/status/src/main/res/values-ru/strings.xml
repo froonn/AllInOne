@@ -24,6 +24,10 @@
 
     <string name="status_section_power">Управление питанием</string>
     <string name="status_power_profile_label">Профиль питания (asusctl)</string>
+    <string name="status_system_power_mode_label">Режим системы (GNOME)</string>
+    <string name="status_sys_mode_saver">Экономия</string>
+    <string name="status_sys_mode_balanced">Баланс</string>
+    <string name="status_sys_mode_performance">Максимум</string>
     <string name="status_charge_limit_label">Лимит заряда батареи</string>
     <string name="status_gpu_mode_label">Режим GPU (supergfxctl)</string>
 

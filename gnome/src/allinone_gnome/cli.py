@@ -534,6 +534,7 @@ def telemetry_cmd(as_json: bool, push: bool) -> None:
     )
     click.echo(
         f"ASUS / GPU:   Profile {data.get('power_profile') or 'n/a'} | "
+        f"GNOME Mode {data.get('system_power_mode') or 'n/a'} | "
         f"GPU {data.get('gpu_mode') or 'n/a'}"
     )
     click.echo(f"Uptime:       {_format_uptime(int(data.get('uptime_sec', 0)) * 1000)}")

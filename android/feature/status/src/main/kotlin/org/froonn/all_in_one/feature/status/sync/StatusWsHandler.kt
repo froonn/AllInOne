@@ -14,6 +14,7 @@ import org.froonn.all_in_one.feature.status.data.StatusRepository
 import org.froonn.all_in_one.feature.status.domain.BatteryAlertEvaluator
 import org.froonn.all_in_one.feature.status.model.LaptopGpuMode
 import org.froonn.all_in_one.feature.status.model.LaptopPowerProfile
+import org.froonn.all_in_one.feature.status.model.LaptopSystemPowerMode
 import org.froonn.all_in_one.feature.status.model.LaptopTelemetry
 
 /**
@@ -44,6 +45,7 @@ class StatusWsHandler(
         val cpuTempC = p["cpu_temp_c"]?.jsonPrimitive?.intOrNull
         val fanRpm = p["fan_rpm"]?.jsonPrimitive?.intOrNull
         val profile = LaptopPowerProfile.fromWire(p["power_profile"]?.jsonPrimitive?.contentOrNull)
+        val systemMode = LaptopSystemPowerMode.fromWire(p["system_power_mode"]?.jsonPrimitive?.contentOrNull)
         val gpuMode = LaptopGpuMode.fromWire(p["gpu_mode"]?.jsonPrimitive?.contentOrNull)
         val chargeLimit = p["charge_limit_percent"]?.jsonPrimitive?.intOrNull
         val uptimeSec = p["uptime_sec"]?.jsonPrimitive?.longOrNull ?: 0L
@@ -56,6 +58,7 @@ class StatusWsHandler(
             cpuTempC = cpuTempC,
             fanRpm = fanRpm,
             powerProfile = profile,
+            systemPowerMode = systemMode,
             gpuMode = gpuMode,
             chargeLimitPercent = chargeLimit,
             uptimeSec = uptimeSec,

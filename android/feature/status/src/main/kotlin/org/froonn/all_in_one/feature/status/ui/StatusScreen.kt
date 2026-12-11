@@ -63,6 +63,7 @@ import org.froonn.all_in_one.core.ui.theme.tabular
 import org.froonn.all_in_one.feature.status.R
 import org.froonn.all_in_one.feature.status.model.LaptopGpuMode
 import org.froonn.all_in_one.feature.status.model.LaptopPowerProfile
+import org.froonn.all_in_one.feature.status.model.LaptopSystemPowerMode
 import org.froonn.all_in_one.feature.status.model.LaptopTelemetry
 import org.froonn.all_in_one.feature.status.model.VpsStatusSnapshot
 import org.froonn.all_in_one.feature.status.model.formatCompactUptime
@@ -139,7 +140,39 @@ fun StatusScreen(
                                         index = index,
                                         count = LaptopPowerProfile.entries.size,
                                     ),
-                                    label = { Text(profile.wireValue) },
+                                    label = { Text(profile.wireValue, maxLines = 1) },
+                                )
+                            }
+                        }
+                    }
+
+                    SectionDivider()
+
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.status_system_power_mode_label),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            LaptopSystemPowerMode.entries.forEachIndexed { index, mode ->
+                                val labelRes = when (mode) {
+                                    LaptopSystemPowerMode.POWER_SAVER -> R.string.status_sys_mode_saver
+                                    LaptopSystemPowerMode.BALANCED -> R.string.status_sys_mode_balanced
+                                    LaptopSystemPowerMode.PERFORMANCE -> R.string.status_sys_mode_performance
+                                }
+                                SegmentedButton(
+                                    selected = state.laptop?.systemPowerMode == mode,
+                                    enabled = state.isLaptopOnline,
+                                    onClick = { viewModel.setSystemPowerMode(mode) },
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = LaptopSystemPowerMode.entries.size,
+                                    ),
+                                    label = { Text(stringResource(labelRes), maxLines = 1) },
                                 )
                             }
                         }

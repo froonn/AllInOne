@@ -11,6 +11,7 @@ import org.froonn.all_in_one.feature.status.data.StatusRepository
 import org.froonn.all_in_one.feature.status.data.VpsApiClient
 import org.froonn.all_in_one.feature.status.model.LaptopGpuMode
 import org.froonn.all_in_one.feature.status.model.LaptopPowerProfile
+import org.froonn.all_in_one.feature.status.model.LaptopSystemPowerMode
 import org.froonn.all_in_one.feature.status.model.VpsStatusSnapshot
 
 class StatusCommandDispatcher(
@@ -32,6 +33,18 @@ class StatusCommandDispatcher(
             payload = buildJsonObject {
                 put("kind", "profile")
                 put("value", profile.wireValue)
+            },
+        )
+        return true
+    }
+
+    suspend fun setSystemPowerMode(mode: LaptopSystemPowerMode): Boolean {
+        if (!isLaptopOnline()) return false
+        messenger.broadcast(
+            type = StatusWsHandler.TYPE_POWER_COMMAND,
+            payload = buildJsonObject {
+                put("kind", "system_power_mode")
+                put("value", mode.wireValue)
             },
         )
         return true

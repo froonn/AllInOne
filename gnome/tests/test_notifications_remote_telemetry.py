@@ -150,6 +150,7 @@ class FakeRemoteController:
 class FakeTelemetryBackend:
     def __init__(self) -> None:
         self.profile = "Balanced"
+        self.system_power_mode = "balanced"
         self.charge_limit = 80
         self.gpu_mode = "Integrated"
 
@@ -162,6 +163,7 @@ class FakeTelemetryBackend:
             cpu_temp_c=52,
             fan_rpm=2400,
             power_profile=self.profile,
+            system_power_mode=self.system_power_mode,
             gpu_mode=self.gpu_mode,
             charge_limit_percent=self.charge_limit,
             uptime_sec=7200,
@@ -169,6 +171,10 @@ class FakeTelemetryBackend:
 
     async def set_profile(self, profile: str) -> bool:
         self.profile = profile
+        return True
+
+    async def set_system_power_mode(self, mode: str) -> bool:
+        self.system_power_mode = mode
         return True
 
     async def set_charge_limit(self, limit_percent: int) -> bool:
@@ -425,6 +431,16 @@ def test_asus_parsers_sysfs_readers_and_power_command_whitelist(tmp_path: Path) 
         )
         assert sent[-1][0] == "status.telemetry"
         assert sent[-1][1]["power_profile"] == "Performance"
+
+        # System power mode (GNOME Power Mode) command
+        sys_cmd = WsEnvelope.create(
+            "power.command",
+            {"kind": "system_power_mode", "value": "power-saver"},
+            source="s24",
+        )
+        await svc.on_message(sys_cmd, _send)
+        assert backend.system_power_mode == "power-saver"
+        assert sent[-1][1]["system_power_mode"] == "power-saver"
 
         # Charge limit command
         cmd2 = WsEnvelope.create(

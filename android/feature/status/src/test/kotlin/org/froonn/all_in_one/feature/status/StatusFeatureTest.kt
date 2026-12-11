@@ -23,6 +23,7 @@ import org.froonn.all_in_one.feature.status.data.VpsServiceNameValidator
 import org.froonn.all_in_one.feature.status.domain.BatteryAlertEvaluator
 import org.froonn.all_in_one.feature.status.model.LaptopGpuMode
 import org.froonn.all_in_one.feature.status.model.LaptopPowerProfile
+import org.froonn.all_in_one.feature.status.model.LaptopSystemPowerMode
 import org.froonn.all_in_one.feature.status.model.LaptopTelemetry
 import org.froonn.all_in_one.feature.status.model.StatusSettings
 import org.froonn.all_in_one.feature.status.model.StatusStorageState
@@ -92,6 +93,7 @@ class StatusFeatureTest {
                     put("cpu_temp_c", 56)
                     put("fan_rpm", 2200)
                     put("power_profile", "Balanced")
+                    put("system_power_mode", "power-saver")
                     put("gpu_mode", "Hybrid")
                     put("charge_limit_percent", 80)
                     put("uptime_sec", 90_000L)
@@ -106,6 +108,7 @@ class StatusFeatureTest {
         assertEquals(18, cached.batteryPercent)
         assertEquals(56, cached.cpuTempC)
         assertEquals(LaptopPowerProfile.BALANCED, cached.powerProfile)
+        assertEquals(LaptopSystemPowerMode.POWER_SAVER, cached.systemPowerMode)
         assertEquals(LaptopGpuMode.HYBRID, cached.gpuMode)
         assertEquals(listOf("Fedora ROG" to 18), alerted)
 
@@ -140,6 +143,10 @@ class StatusFeatureTest {
 
         assertTrue(dispatcher.setPowerProfile(LaptopPowerProfile.QUIET))
         assertEquals("Quiet", broadcasts.last().second["value"]?.jsonPrimitive?.content)
+
+        assertTrue(dispatcher.setSystemPowerMode(LaptopSystemPowerMode.PERFORMANCE))
+        assertEquals("system_power_mode", broadcasts.last().second["kind"]?.jsonPrimitive?.content)
+        assertEquals("performance", broadcasts.last().second["value"]?.jsonPrimitive?.content)
 
         assertFalse(dispatcher.setChargeLimit(55))
         assertTrue(dispatcher.setChargeLimit(80))

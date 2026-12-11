@@ -24,6 +24,10 @@
 
     <string name="status_section_power">Кіраванне сілкаваннем</string>
     <string name="status_power_profile_label">Профіль сілкавання (asusctl)</string>
+    <string name="status_system_power_mode_label">Рэжым сістэмы (GNOME)</string>
+    <string name="status_sys_mode_saver">Эканомія</string>
+    <string name="status_sys_mode_balanced">Баланс</string>
+    <string name="status_sys_mode_performance">Максімум</string>
     <string name="status_charge_limit_label">Ліміт зараду батарэі</string>
     <string name="status_gpu_mode_label">Рэжым GPU (supergfxctl)</string>
 

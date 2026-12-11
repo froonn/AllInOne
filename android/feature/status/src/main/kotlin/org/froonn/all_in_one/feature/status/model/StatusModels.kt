@@ -23,6 +23,19 @@ enum class LaptopPowerProfile(val wireValue: String) {
 }
 
 @Serializable
+enum class LaptopSystemPowerMode(val wireValue: String) {
+    POWER_SAVER("power-saver"),
+    BALANCED("balanced"),
+    PERFORMANCE("performance"),
+    ;
+
+    companion object {
+        fun fromWire(raw: String?): LaptopSystemPowerMode? =
+            entries.firstOrNull { it.wireValue.equals(raw?.trim(), ignoreCase = true) }
+    }
+}
+
+@Serializable
 enum class LaptopGpuMode(val wireValue: String) {
     INTEGRATED("Integrated"),
     HYBRID("Hybrid"),
@@ -43,6 +56,7 @@ data class LaptopTelemetry(
     val cpuTempC: Int? = null,
     val fanRpm: Int? = null,
     val powerProfile: LaptopPowerProfile? = null,
+    val systemPowerMode: LaptopSystemPowerMode? = null,
     val gpuMode: LaptopGpuMode? = null,
     val chargeLimitPercent: Int? = null,
     val uptimeSec: Long = 0L,

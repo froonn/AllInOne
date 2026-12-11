@@ -21,8 +21,22 @@ TYPE_POWER_COMMAND = "power.command"
 TYPE_POWER_ACK = "power.ack"
 
 ALLOWED_PROFILES = frozenset({"Quiet", "Balanced", "Performance"})
+ALLOWED_SYSTEM_POWER_MODES = frozenset({"power-saver", "balanced", "performance"})
 ALLOWED_CHARGE_LIMITS = frozenset({60, 80, 100})
 ALLOWED_GPU_MODES = frozenset({"Integrated", "Hybrid"})
+
+_POWER_PROFILES_BUS_TARGETS = (
+    (
+        "org.freedesktop.UPower.PowerProfiles",
+        "/org/freedesktop/UPower/PowerProfiles",
+        "org.freedesktop.UPower.PowerProfiles",
+    ),
+    (
+        "net.hadess.PowerProfiles",
+        "/net/hadess/PowerProfiles",
+        "net.hadess.PowerProfiles",
+    ),
+)
 
 _ACTIVE_PROFILE_RE = re.compile(r"Active profile(?:\s+is)?\s*:?\s*(\w+)", re.IGNORECASE)
 _CHARGE_LIMIT_RE = re.compile(r"(\d{2,3})\s*%")
@@ -40,6 +54,7 @@ class LaptopTelemetrySnapshot:
     gpu_mode: str | None
     charge_limit_percent: int | None
     uptime_sec: int
+    system_power_mode: str | None = None
 
     def to_payload(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -55,6 +70,8 @@ class LaptopTelemetrySnapshot:
             payload["fan_rpm"] = self.fan_rpm
         if self.power_profile is not None:
             payload["power_profile"] = self.power_profile
+        if self.system_power_mode is not None:
+            payload["system_power_mode"] = self.system_power_mode
         if self.gpu_mode is not None:
             payload["gpu_mode"] = self.gpu_mode
         if self.charge_limit_percent is not None:
@@ -221,9 +238,73 @@ class TelemetryBackend(Protocol):
 
     async def set_profile(self, profile: str) -> bool: ...
 
+    async def set_system_power_mode(self, mode: str) -> bool: ...
+
     async def set_charge_limit(self, limit_percent: int) -> bool: ...
 
     async def set_gpu_mode(self, mode: str) -> bool: ...
+
+
+def _read_dbus_system_power_mode_sync() -> str | None:
+    try:
+        import gi
+
+        gi.require_version("Gio", "2.0")
+        from gi.repository import Gio, GLib
+
+        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        for svc, path, iface in _POWER_PROFILES_BUS_TARGETS:
+            try:
+                res = bus.call_sync(
+                    svc,
+                    path,
+                    "org.freedesktop.DBus.Properties",
+                    "Get",
+                    GLib.Variant("(ss)", (iface, "ActiveProfile")),
+                    None,
+                    Gio.DBusCallFlags.NONE,
+                    1500,
+                    None,
+                )
+                val = str(res.unpack()[0]).strip().lower()
+                if val in ALLOWED_SYSTEM_POWER_MODES:
+                    return val
+            except Exception:
+                continue
+    except Exception:
+        return None
+    return None
+
+
+def _set_dbus_system_power_mode_sync(mode: str) -> bool:
+    if mode not in ALLOWED_SYSTEM_POWER_MODES:
+        return False
+    try:
+        import gi
+
+        gi.require_version("Gio", "2.0")
+        from gi.repository import Gio, GLib
+
+        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        for svc, path, iface in _POWER_PROFILES_BUS_TARGETS:
+            try:
+                bus.call_sync(
+                    svc,
+                    path,
+                    "org.freedesktop.DBus.Properties",
+                    "Set",
+                    GLib.Variant("(ssv)", (iface, "ActiveProfile", GLib.Variant("s", mode))),
+                    None,
+                    Gio.DBusCallFlags.NONE,
+                    2000,
+                    None,
+                )
+                return True
+            except Exception:
+                continue
+    except Exception as exc:
+        LOGGER.debug("Failed to set GNOME Power Mode via D-Bus: %s", exc)
+    return False
 
 
 class LinuxAsusTelemetryBackend:
@@ -278,6 +359,8 @@ class LinuxAsusTelemetryBackend:
             if code_g == 0:
                 gpu_mode = parse_supergfxctl_mode(out_g)
 
+        system_power_mode = await asyncio.to_thread(_read_dbus_system_power_mode_sync)
+
         return LaptopTelemetrySnapshot(
             host=self._host,
             platform="linux",
@@ -286,6 +369,7 @@ class LinuxAsusTelemetryBackend:
             cpu_temp_c=cpu_temp,
             fan_rpm=fan_rpm,
             power_profile=profile,
+            system_power_mode=system_power_mode,
             gpu_mode=gpu_mode,
             charge_limit_percent=charge_limit,
             uptime_sec=uptime_sec,
@@ -296,6 +380,11 @@ class LinuxAsusTelemetryBackend:
             return False
         code, _ = await self._run_cmd([self._asusctl, "profile", "set", profile], timeout=4.0)
         return code == 0
+
+    async def set_system_power_mode(self, mode: str) -> bool:
+        if mode not in ALLOWED_SYSTEM_POWER_MODES:
+            return False
+        return await asyncio.to_thread(_set_dbus_system_power_mode_sync, mode)
 
     async def set_charge_limit(self, limit_percent: int) -> bool:
         if limit_percent not in ALLOWED_CHARGE_LIMITS or not self._asusctl:
@@ -396,6 +485,12 @@ class StatusPowerService:
 
         if kind == "profile" and isinstance(value, str) and value in ALLOWED_PROFILES:
             applied = await self._backend.set_profile(value)
+        elif (
+            kind == "system_power_mode"
+            and isinstance(value, str)
+            and value.strip().lower() in ALLOWED_SYSTEM_POWER_MODES
+        ):
+            applied = await self._backend.set_system_power_mode(value.strip().lower())
         elif kind == "charge_limit":
             try:
                 limit = int(value) if value is not None else -1

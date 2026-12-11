@@ -18,6 +18,7 @@ import org.froonn.all_in_one.core.common.AppResult
 import org.froonn.all_in_one.feature.status.data.StatusRepository
 import org.froonn.all_in_one.feature.status.model.LaptopGpuMode
 import org.froonn.all_in_one.feature.status.model.LaptopPowerProfile
+import org.froonn.all_in_one.feature.status.model.LaptopSystemPowerMode
 import org.froonn.all_in_one.feature.status.model.LaptopTelemetry
 import org.froonn.all_in_one.feature.status.model.StatusSettings
 import org.froonn.all_in_one.feature.status.model.VpsStatusSnapshot
@@ -100,6 +101,13 @@ class StatusViewModel(
     fun setPowerProfile(profile: LaptopPowerProfile) {
         viewModelScope.launch {
             val sent = dispatcher.setPowerProfile(profile)
+            effectsChannel.trySend(if (sent) StatusEffect.CommandSent else StatusEffect.LaptopOffline)
+        }
+    }
+
+    fun setSystemPowerMode(mode: LaptopSystemPowerMode) {
+        viewModelScope.launch {
+            val sent = dispatcher.setSystemPowerMode(mode)
             effectsChannel.trySend(if (sent) StatusEffect.CommandSent else StatusEffect.LaptopOffline)
         }
     }
