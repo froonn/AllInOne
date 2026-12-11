@@ -118,6 +118,9 @@ class BridgeServer(
         val engine = embeddedServer(
             factory = Netty,
             configure = {
+                // Disable HTTP/2 ALPN on Netty: Android Conscrypt + JdkAlpnSslEngine throws
+                // AssertionError when a TLS client omits the ALPN extension.
+                enableHttp2 = false
                 sslConnector(
                     keyStore = identity.keyStore,
                     keyAlias = identity.keyAlias,
