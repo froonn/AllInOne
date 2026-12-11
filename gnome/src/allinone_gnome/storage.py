@@ -191,6 +191,7 @@ class DeviceRepository:
             proxy_port=proxy_port if proxy_port is not None else (existing.proxy_port if existing else 18080),
             adb_local_port=adb_local_port if adb_local_port is not None else (existing.adb_local_port if existing else 18443),
             symlink_path=symlink_path if symlink_path is not None else (existing.symlink_path if existing else "~/GalaxyS24"),
+            remote_restore_token=existing.remote_restore_token if existing else None,
         )
         secrets = PairedSecrets(token=payload.token, cert_sha256=payload.cert_sha256)
         self._secret_store.save_secrets(secrets)
@@ -237,6 +238,16 @@ class DeviceRepository:
             config.wg_ip = wg_ip
             changed = True
         if changed:
+            self.save_config(config)
+        return config
+
+    def update_remote_restore_token(self, token: str | None) -> PairedDeviceConfig | None:
+        config = self.load_config()
+        if config is None:
+            return None
+        cleaned = token.strip() if token else None
+        if cleaned != config.remote_restore_token:
+            config.remote_restore_token = cleaned
             self.save_config(config)
         return config
 

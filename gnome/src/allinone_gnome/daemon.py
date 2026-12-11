@@ -17,7 +17,13 @@ from .media_mpris import MediaController
 from .models import DEFAULT_PROXY_HOST, DEFAULT_PROXY_PORT, PairedDevice
 from .mount import build_dav_uri, find_gvfs_mount_path
 from .notifications_dnd import DndAdapter, NotificationsDndService
-from .remote import RemoteCommandService, RemoteSystemController, trigger_phone_ring
+from .remote import (
+    GnomeRemoteController,
+    RemoteCommandService,
+    RemoteSystemController,
+    WaylandPortalKeyboard,
+    trigger_phone_ring,
+)
 from .router import RouteManager
 from .share import ShareReceiverService, UrlOpenerFn, default_downloads_dir
 from .storage import DeviceRepository
@@ -197,6 +203,7 @@ class AllInOneDaemon:
 
         self._clipboard_service = ClipboardSyncService(
             clipboard=self._clipboard_adapter,
+            notifier=self._notifier,
         )
         self._share_service = ShareReceiverService(
             self._route_manager,
@@ -211,9 +218,22 @@ class AllInOneDaemon:
             media_controller=self._media_controller,
             dnd_adapter=self._dnd_adapter,
         )
-        self._remote_service = RemoteCommandService(
-            controller=self._remote_controller,
-        )
+        remote_ctrl = self._remote_controller
+        if remote_ctrl is None:
+            def _save_restore_token(token: str | None) -> None:
+                self._repository.update_remote_restore_token(token)
+                if self._device is not None:
+                    self._device.config.remote_restore_token = token
+
+            portal_kb = WaylandPortalKeyboard(
+                restore_token=cfg.remote_restore_token,
+                on_restore_token=_save_restore_token,
+            )
+            remote_ctrl = GnomeRemoteController(
+                media=self._media_controller,
+                portal_keyboard=portal_kb,
+            )
+        self._remote_service = RemoteCommandService(controller=remote_ctrl)
         self._status_power_service = StatusPowerService(
             backend=self._telemetry_backend,
             interval_sec=self._telemetry_interval,

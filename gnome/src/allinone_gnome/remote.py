@@ -8,7 +8,7 @@ import logging
 import shutil
 import time
 import uuid
-from typing import Any, Protocol, Sequence
+from typing import Any, Callable, Protocol, Sequence
 
 from .media_mpris import DbusMprisController, MediaController
 from .router import RouteManager
@@ -67,10 +67,22 @@ class WaylandPortalKeyboard:
     PORTAL_PATH = "/org/freedesktop/portal/desktop"
     RD_IFACE = "org.freedesktop.portal.RemoteDesktop"
     REQ_IFACE = "org.freedesktop.portal.Request"
+    PERSIST_UNTIL_REVOKED = 2
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        restore_token: str | None = None,
+        on_restore_token: Callable[[str | None], None] | None = None,
+    ) -> None:
         self._session_handle: str | None = None
+        self._restore_token = restore_token.strip() if restore_token else None
+        self._on_restore_token = on_restore_token
         self._lock = asyncio.Lock()
+
+    @property
+    def restore_token(self) -> str | None:
+        return self._restore_token
 
     async def send_keysym(self, keysym: int) -> bool:
         return await self.send_combo((keysym,))
@@ -192,21 +204,20 @@ class WaylandPortalKeyboard:
             return None
         session_handle = str(created["session_handle"])
 
+        select_options: dict[str, Any] = {
+            "handle_token": GLib.Variant("s", f"sel_{uuid.uuid4().hex[:8]}"),
+            "types": GLib.Variant("u", 1),  # 1 = KEYBOARD
+            "persist_mode": GLib.Variant("u", self.PERSIST_UNTIL_REVOKED),
+        }
+        if self._restore_token:
+            select_options["restore_token"] = GLib.Variant("s", self._restore_token)
+
         sel = self._call_portal_request_sync(
             bus,
             Gio,
             GLib,
             "SelectDevices",
-            GLib.Variant(
-                "(oa{sv})",
-                (
-                    session_handle,
-                    {
-                        "handle_token": GLib.Variant("s", f"sel_{uuid.uuid4().hex[:8]}"),
-                        "types": GLib.Variant("u", 1),  # 1 = KEYBOARD
-                    },
-                ),
-            ),
+            GLib.Variant("(oa{sv})", (session_handle, select_options)),
         )
         if sel is None:
             return None
@@ -226,7 +237,20 @@ class WaylandPortalKeyboard:
             ),
         )
         if started is None:
+            # If a previously saved restore_token was revoked/expired, clear it for next try
+            if self._restore_token:
+                self._restore_token = None
+                if self._on_restore_token:
+                    self._on_restore_token(None)
             return None
+
+        new_token = started.get("restore_token")
+        if isinstance(new_token, str) and new_token.strip():
+            cleaned = new_token.strip()
+            if cleaned != self._restore_token:
+                self._restore_token = cleaned
+                if self._on_restore_token:
+                    self._on_restore_token(cleaned)
         return session_handle
 
 

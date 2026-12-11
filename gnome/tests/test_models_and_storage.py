@@ -97,10 +97,18 @@ def test_device_repository_persists_config_and_0600_secrets(tmp_path: Path) -> N
     assert loaded.cert_sha256 == SAMPLE_FP
 
     repo.update_discovered_endpoints(local_ips=["10.42.0.15", "192.168.1.42"], wg_ip="10.8.0.9")
+    repo.update_remote_restore_token("portal-token-abc")
     reloaded = repo.load_device()
     assert reloaded is not None
     assert reloaded.config.known_local_ips == ["10.42.0.15", "192.168.1.42"]
     assert reloaded.config.wg_ip == "10.8.0.9"
+    assert reloaded.config.remote_restore_token == "portal-token-abc"
+
+    # Re-pairing preserves saved remote_restore_token
+    repo.save_pairing(payload)
+    after_repair = repo.load_device()
+    assert after_repair is not None
+    assert after_repair.config.remote_restore_token == "portal-token-abc"
 
     repo.clear()
     assert repo.load_device() is None

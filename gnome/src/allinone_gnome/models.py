@@ -115,12 +115,14 @@ class PairedDeviceConfig:
     proxy_port: int = DEFAULT_PROXY_PORT
     adb_local_port: int = DEFAULT_ADB_LOCAL_PORT
     symlink_path: str = "~/GalaxyS24"
+    remote_restore_token: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PairedDeviceConfig:
+        raw_restore = data.get("remote_restore_token")
         return cls(
             device_name=str(data.get("device_name") or "Galaxy S24"),
             port=int(data.get("port", DEFAULT_REMOTE_PORT)),
@@ -135,6 +137,7 @@ class PairedDeviceConfig:
             proxy_port=int(data.get("proxy_port", DEFAULT_PROXY_PORT)),
             adb_local_port=int(data.get("adb_local_port", DEFAULT_ADB_LOCAL_PORT)),
             symlink_path=str(data.get("symlink_path") or "~/GalaxyS24"),
+            remote_restore_token=str(raw_restore).strip() if raw_restore else None,
         )
 
 
