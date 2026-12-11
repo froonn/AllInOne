@@ -1,0 +1,37 @@
+<resources>
+    <string name="notif_feature_title">Званкі і DND</string>
+    <string name="notif_screen_title">Званкі, 2FA і DND</string>
+    <string name="notif_listener_label">Служба званкоў і 2FA AllInOne</string>
+
+    <string name="notif_hub_active">Сінк актыўны</string>
+    <string name="notif_hub_standby">Чаканне</string>
+    <string name="notif_hub_off">Выключана</string>
+    <string name="notif_hub_subtitle_all_off">Уключыце званкі, 2FA або DND</string>
+
+    <string name="notif_section_permissions">Неабходныя дазволы</string>
+    <string name="notif_perm_listener_title">Чытанне апавяшчэнняў</string>
+    <string name="notif_perm_listener_subtitle">Патрэбна для перасылкі званкоў (Тэлефон, Telegram, WhatsApp) і 2FA-кодаў</string>
+    <string name="notif_perm_dnd_title">Доступ да «Не турбаваць»</string>
+    <string name="notif_perm_dnd_subtitle">Патрэбна для двухбаковай сінхранізацыі рэжыму DND з ноўтбукам</string>
+    <string name="notif_perm_grant">Выдаць</string>
+
+    <string name="notif_section_calls">Уваходныя званкі</string>
+    <string name="notif_calls_forward_title">Паведамляць ПК пра званкі</string>
+    <string name="notif_calls_forward_subtitle">Звычайныя выклікі, Telegram і WhatsApp імгненна па WSS</string>
+    <string name="notif_calls_pause_media_title">Аўтапаўза медыя на ПК</string>
+    <string name="notif_calls_pause_media_subtitle">Ставіць музыку і відэа на паўзу падчас размовы</string>
+
+    <string name="notif_section_otp">Аднаразовыя 2FA-коды</string>
+    <string name="notif_otp_forward_title">Перасылаць 2FA-коды на ПК</string>
+    <string name="notif_otp_forward_subtitle">Распазнаваць 4–8-значныя коды з SMS і банкаў і адразу капіяваць на ПК</string>
+
+    <string name="notif_section_dnd">Рэжым «Не турбаваць» (DND)</string>
+    <string name="notif_dnd_sync_title">Двухбаковы сінк DND</string>
+    <string name="notif_dnd_sync_subtitle">Сінхранізацыя S24 ↔ GNOME / macOS з абаронай ад зацыклення</string>
+    <string name="notif_dnd_current_title">«Не турбаваць» на S24</string>
+    <string name="notif_dnd_current_subtitle">Пераключыць рэжым на тэлефоне і сінхранізаваць з ПК</string>
+
+    <string name="notif_section_log">Апошнія падзеі</string>
+    <string name="notif_clear_log">Ачысціць</string>
+    <string name="notif_log_empty">Тут з\u2019явяцца перасланыя званкі, 2FA-коды і падзеі DND.</string>
+</resources>

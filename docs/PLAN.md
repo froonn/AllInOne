@@ -121,10 +121,10 @@
   - управление медиа (пауза, следующий/предыдущий трек, громкость);
   - быстрая кнопка «Заблокировать экран ноутбука»;
   - обратная команда с ноутбука **«Найти телефон»** — включает громкий сигнал на S24 поверх беззвучного режима (через `/api/ring` или `/ws`).
-- [ ] **Модуль 7 — Звонки, синхронизация DND и 2FA-коды (`feature/notifications`):**
-  - **Входящие звонки на ПК:** через `TelephonyCallback` и `NotificationListenerService` (обычные звонки + звонки в Telegram/WhatsApp) мгновенно слать событие `ringing / answered / ended` с именем звонящего по `WSS /ws` → уведомление на ПК + опциональная **автопауза медиа** на время разговора;
-  - **Двусторонняя синхронизация «Не беспокоить» (DND / Focus):** `NotificationManager` (`ACCESS_NOTIFICATION_POLICY`) ↔ GNOME (`gsettings`) / macOS (Shortcuts); в событиях `/ws` передавать `source_device` + `timestamp` и дебаунс `1–2 с`, чтобы исключить зацикливание;
-  - **Пересылка SMS с 2FA-кодами:** `NotificationListenerService` фильтрует входящие SMS/уведомления банков и сервисов по шаблонам одноразовых кодов (4–8 цифр с контекстом «код/code/OTP/пароль») → шлёт код на ПК, где он сразу копируется в буфер обмена и показывается тихим уведомлением.
+- [x] **Модуль 7 — Звонки, синхронизация DND и 2FA-коды (`feature/notifications`):**
+  - **Входящие звонки на ПК:** через `TelephonyCallback` и `AllInOneNotificationListenerService` (обычные звонки + звонки в Telegram/WhatsApp/Viber/Signal) мгновенно слать событие `notify.call` (`ringing / answered / ended`) с именем звонящего и флагом `pause_media` по `WSS /ws`;
+  - **Двусторонняя синхронизация «Не беспокоить» (DND / Focus):** `NotificationManager` (`ACCESS_NOTIFICATION_POLICY`) ↔ ПК по `dnd.state` / `dnd.ack` с `source_device`, `timestamp` и анти-петлевым дебаунсом `2 с`;
+  - **Пересылка SMS с 2FA-кодами:** `OtpCodeExtractor` фильтрует входящие SMS/уведомления банков и сервисов (RU/BE/EN, 4–8 цифр с отсечением дат, сумм, телефонов и масок карт + дедупликация 30 с) → шлёт `notify.otp` на ПК.
 
 - [ ] **Модуль 8 — Статус и мониторинг (`feature/status`):**
   - **Мониторинг ноутбука с S24:** демон на ПК (`allinone-agent`) шлёт по `WSS /ws` батарею (`/sys/class/power_supply`), температуру CPU, обороты вентиляторов, профиль `asusctl` и режим GPU (`supergfxctl`); на macOS — `pmset` / `IOKit`;

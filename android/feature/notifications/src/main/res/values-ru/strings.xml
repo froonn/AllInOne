@@ -1,0 +1,37 @@
+<resources>
+    <string name="notif_feature_title">Звонки и DND</string>
+    <string name="notif_screen_title">Звонки, 2FA и DND</string>
+    <string name="notif_listener_label">Служба звонков и 2FA AllInOne</string>
+
+    <string name="notif_hub_active">Синк активен</string>
+    <string name="notif_hub_standby">Ожидание</string>
+    <string name="notif_hub_off">Выключено</string>
+    <string name="notif_hub_subtitle_all_off">Включите звонки, 2FA или DND</string>
+
+    <string name="notif_section_permissions">Необходимые разрешения</string>
+    <string name="notif_perm_listener_title">Чтение уведомлений</string>
+    <string name="notif_perm_listener_subtitle">Нужно для пересылки звонков (Телефон, Telegram, WhatsApp) и 2FA-кодов</string>
+    <string name="notif_perm_dnd_title">Доступ к «Не беспокоить»</string>
+    <string name="notif_perm_dnd_subtitle">Нужно для двусторонней синхронизации режима DND с ноутбуком</string>
+    <string name="notif_perm_grant">Выдать</string>
+
+    <string name="notif_section_calls">Входящие звонки</string>
+    <string name="notif_calls_forward_title">Уведомлять ПК о звонках</string>
+    <string name="notif_calls_forward_subtitle">Обычные вызовы, Telegram и WhatsApp мгновенно по WSS</string>
+    <string name="notif_calls_pause_media_title">Автопауза медиа на ПК</string>
+    <string name="notif_calls_pause_media_subtitle">Ставить музыку и видео на паузу во время разговора</string>
+
+    <string name="notif_section_otp">Одноразовые 2FA-коды</string>
+    <string name="notif_otp_forward_title">Пересылать 2FA-коды на ПК</string>
+    <string name="notif_otp_forward_subtitle">Распознавать 4–8-значные коды из SMS и банков и сразу копировать на ПК</string>
+
+    <string name="notif_section_dnd">Режим «Не беспокоить» (DND)</string>
+    <string name="notif_dnd_sync_title">Двусторонний синк DND</string>
+    <string name="notif_dnd_sync_subtitle">Синхронизация S24 ↔ GNOME / macOS с защитой от зацикливания</string>
+    <string name="notif_dnd_current_title">«Не беспокоить» на S24</string>
+    <string name="notif_dnd_current_subtitle">Переключить режим на телефоне и синхронизировать с ПК</string>
+
+    <string name="notif_section_log">Последние события</string>
+    <string name="notif_clear_log">Очистить</string>
+    <string name="notif_log_empty">Здесь появятся пересланные звонки, 2FA-коды и события DND.</string>
+</resources>

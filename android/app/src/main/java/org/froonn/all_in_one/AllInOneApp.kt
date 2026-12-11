@@ -6,6 +6,7 @@ import org.froonn.all_in_one.di.appModule
 import org.froonn.all_in_one.feature.bridge.di.bridgeModule
 import org.froonn.all_in_one.feature.clipboard.di.clipboardModule
 import org.froonn.all_in_one.feature.metro.di.metroModule
+import org.froonn.all_in_one.feature.notifications.di.notificationsModule
 import org.froonn.all_in_one.feature.share.di.shareModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -20,6 +21,7 @@ class AllInOneApp : Application() {
                 metroModule,
                 clipboardModule,
                 shareModule,
+                notificationsModule,
                 bridgeModule,
                 appModule,
             )

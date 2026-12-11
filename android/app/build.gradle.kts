@@ -62,6 +62,7 @@ dependencies {
     implementation(project(":feature:bridge"))
     implementation(project(":feature:clipboard"))
     implementation(project(":feature:share"))
+    implementation(project(":feature:notifications"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -1,0 +1,37 @@
+<resources>
+    <string name="notif_feature_title">Calls &amp; DND</string>
+    <string name="notif_screen_title">Calls, 2FA &amp; DND</string>
+    <string name="notif_listener_label">AllInOne Calls &amp; 2FA listener</string>
+
+    <string name="notif_hub_active">Sync active</string>
+    <string name="notif_hub_standby">Standby</string>
+    <string name="notif_hub_off">Disabled</string>
+    <string name="notif_hub_subtitle_all_off">Enable calls, 2FA, or DND</string>
+
+    <string name="notif_section_permissions">Required permissions</string>
+    <string name="notif_perm_listener_title">Notification access</string>
+    <string name="notif_perm_listener_subtitle">Required to detect incoming calls (Phone, Telegram, WhatsApp) and 2FA SMS codes</string>
+    <string name="notif_perm_dnd_title">Do Not Disturb access</string>
+    <string name="notif_perm_dnd_subtitle">Required for bidirectional DND sync with your laptop</string>
+    <string name="notif_perm_grant">Grant</string>
+
+    <string name="notif_section_calls">Incoming calls</string>
+    <string name="notif_calls_forward_title">Notify PC on incoming calls</string>
+    <string name="notif_calls_forward_subtitle">Forward native, Telegram, and WhatsApp calls over WSS</string>
+    <string name="notif_calls_pause_media_title">Auto-pause PC media</string>
+    <string name="notif_calls_pause_media_subtitle">Ask laptop companion to pause playback during calls</string>
+
+    <string name="notif_section_otp">2FA one-time codes</string>
+    <string name="notif_otp_forward_title">Forward 2FA / OTP codes to PC</string>
+    <string name="notif_otp_forward_subtitle">Extract 4–8 digit verification codes from SMS &amp; banking apps</string>
+
+    <string name="notif_section_dnd">Do Not Disturb (DND)</string>
+    <string name="notif_dnd_sync_title">Two-way DND sync</string>
+    <string name="notif_dnd_sync_subtitle">Keep S24 and GNOME / macOS Focus in sync with anti-loop debounce</string>
+    <string name="notif_dnd_current_title">Do Not Disturb on S24</string>
+    <string name="notif_dnd_current_subtitle">Toggle local DND and sync to connected PC</string>
+
+    <string name="notif_section_log">Recent events</string>
+    <string name="notif_clear_log">Clear</string>
+    <string name="notif_log_empty">Forwarded calls, 2FA codes, and DND changes will appear here.</string>
+</resources>

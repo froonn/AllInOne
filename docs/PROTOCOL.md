@@ -145,10 +145,15 @@
 - `clipboard.ack` (ответ на `clipboard.push`): `{ "reply_to": "<envelope_id>", "applied": true }`.
 - `clipboard.request` (ПК → S24): запрос последнего известного текста буфера (S24 отвечает `clipboard.push` с полем `reply_to`).
 
+### Модуль 7 — Звонки, 2FA-коды и DND (`notify.*`, `dnd.*`)
+- `notify.call` (S24 → ПК): `{ "state": "ringing" | "answered" | "ended", "caller": "Анна", "app": "Telegram", "pause_media": true }`.
+- `notify.otp` (S24 → ПК): `{ "code": "482910", "sender": "Alfa-Bank", "package": "com.samsung.android.messaging", "snippet": "..." }`.
+- `dnd.state` (S24 ↔ ПК): `{ "enabled": true, "source_device": "s24" | "fedora" | "macbook", "timestamp": 1733500000000 }` (дебаунс `2 с` и игнор собственного `source_device` против петель).
+- `dnd.ack` (ответ на `dnd.state`): `{ "reply_to": "<envelope_id>", "applied": true, "enabled": true }`.
+
 ### Зарезервированные префиксы для остальных модулей Этапа 4
 - `scan.*` — Модуль 5 (сканы документов);
 - `remote.*` — Модуль 6 (презентации, медиа, блокировка, «Найти телефон»);
-- `notify.*` / `dnd.*` — Модуль 7 (звонки, 2FA SMS, двусторонний DND);
 - `status.*` / `power.*` — Модуль 8 (телеметрия ноутбука, `asusctl` / `supergfxctl`).
 
 ---
