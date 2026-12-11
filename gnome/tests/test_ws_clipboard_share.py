@@ -38,6 +38,7 @@ class FakeClipboard:
     def __init__(self, initial: str | None = None) -> None:
         self.text: str | None = initial
         self.writes: list[tuple[str, bool]] = []
+        self.image_writes: list[tuple[bytes, str]] = []
         self._queue: asyncio.Queue[str] = asyncio.Queue()
 
     async def read_text(self) -> str | None:
@@ -46,6 +47,10 @@ class FakeClipboard:
     async def write_text(self, text: str, *, sensitive: bool = False) -> bool:
         self.text = text
         self.writes.append((text, sensitive))
+        return True
+
+    async def write_image(self, data: bytes, mime: str = "image/png") -> bool:
+        self.image_writes.append((data, mime))
         return True
 
     async def watch_changes(
@@ -151,7 +156,29 @@ def test_clipboard_sync_service_bidirectional_and_validation() -> None:
         assert clip.writes[-1] == ("2FA-998811", True)
         assert sent[-1] == ("clipboard.ack", {"reply_to": env.id, "applied": True})
 
-        # 2. Oversized payload rejected cleanly
+        # 2. Incoming image push (Android screenshot) applies via write_image + ack + notification
+        import base64
+
+        png_stub = b"\x89PNG\r\n\x1a\nfake-screenshot-bytes"
+        notifier = FakeNotifier()
+        img_svc = ClipboardSyncService(clipboard=clip, notifier=notifier)
+        img_env = WsEnvelope.create(
+            "clipboard.push",
+            {
+                "mime": "image/png",
+                "image_base64": base64.b64encode(png_stub).decode("ascii"),
+                "size": len(png_stub),
+                "sensitive": False,
+            },
+            source="s24",
+        )
+        await img_svc.on_message(img_env, _send)
+        assert clip.image_writes[-1] == (png_stub, "image/png")
+        assert sent[-1] == ("clipboard.ack", {"reply_to": img_env.id, "applied": True})
+        assert len(notifier.events) == 1
+        assert "Screenshot copied" in notifier.events[0][0]
+
+        # 3. Oversized payload rejected cleanly
         huge = WsEnvelope.create(
             "clipboard.push",
             {"text": "x" * (MAX_CLIPBOARD_CHARS + 1)},

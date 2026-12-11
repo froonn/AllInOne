@@ -31,8 +31,19 @@ data class ClipboardStorageState(
     val items: List<ClipboardHistoryItem> = emptyList(),
 )
 
+sealed interface ClipboardContent {
+    data class Text(val text: String) : ClipboardContent
+    data class Image(val bytes: ByteArray, val mimeType: String) : ClipboardContent
+}
+
 sealed interface ClipboardPushOutcome {
-    data class Sent(val peerCount: Int, val charCount: Int) : ClipboardPushOutcome
+    data class Sent(
+        val peerCount: Int,
+        val charCount: Int = 0,
+        val isImage: Boolean = false,
+        val byteCount: Int = 0,
+    ) : ClipboardPushOutcome
+
     data object SkippedUnchanged : ClipboardPushOutcome
     data object EmptyClipboard : ClipboardPushOutcome
     data object TextTooLarge : ClipboardPushOutcome

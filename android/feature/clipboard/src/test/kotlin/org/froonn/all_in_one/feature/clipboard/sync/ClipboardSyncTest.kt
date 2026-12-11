@@ -199,4 +199,47 @@ class ClipboardSyncTest {
         assertTrue(repo.state.first().items.isEmpty())
         assertFalse(repo.state.first().settings.keepHistory)
     }
+
+    @Test
+    fun pushesScreenshotImageFromClipboardAsBase64() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { File(tempFolder.newFolder(), "clip_img.preferences_pb") },
+        )
+        val repo = DataStoreClipboardRepository(dataStore)
+        val pngBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3, 4)
+        val imageClipboard = object : org.froonn.all_in_one.feature.clipboard.data.SystemClipboardAdapter {
+            override fun readText(): String? = null
+            override fun readContent() = org.froonn.all_in_one.feature.clipboard.model.ClipboardContent.Image(
+                bytes = pngBytes,
+                mimeType = "image/png",
+            )
+            override fun writeText(text: String, sensitive: Boolean) = Unit
+        }
+        val loopGuard = ClipboardLoopGuard()
+        val clock = object : TimeProvider {
+            override fun nowMillis(): Long = 60_000L
+        }
+        val messenger = FakeBridgeMessenger(
+            BridgeConnectionState(isRunning = true, isAvailable = true, peers = listOf(fedoraPeer)),
+        )
+        val syncManager = ClipboardSyncManager(messenger, repo, imageClipboard, loopGuard, clock)
+
+        val outcome = syncManager.pushSystemClipboard()
+        assertEquals(
+            ClipboardPushOutcome.Sent(peerCount = 1, charCount = 0, isImage = true, byteCount = pngBytes.size),
+            outcome,
+        )
+        assertEquals(ClipboardWsHandler.TYPE_PUSH, messenger.broadcasts.single().first)
+        val payload = messenger.broadcasts.single().second
+        assertEquals("image/png", payload["mime"]?.jsonPrimitive?.content)
+        assertEquals(
+            java.util.Base64.getEncoder().encodeToString(pngBytes),
+            payload["image_base64"]?.jsonPrimitive?.content,
+        )
+        // Auto-push dedup skips re-sending the exact same screenshot
+        assertEquals(ClipboardPushOutcome.SkippedUnchanged, syncManager.pushSystemClipboardIfChanged())
+        assertEquals(1, repo.state.first().items.size)
+        assertTrue(repo.state.first().items.single().text.contains("PNG"))
+    }
 }

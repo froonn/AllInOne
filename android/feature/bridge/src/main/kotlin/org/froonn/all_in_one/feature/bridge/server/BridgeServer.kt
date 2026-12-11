@@ -197,7 +197,7 @@ class BridgeServer(
         application.install(WebSockets) {
             pingPeriod = 30.seconds
             timeout = 15.seconds
-            maxFrameSize = 2L * 1024 * 1024
+            maxFrameSize = 16L * 1024 * 1024
         }
 
         application.routing {

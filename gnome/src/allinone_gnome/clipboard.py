@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import logging
 import os
@@ -12,6 +13,7 @@ from collections import deque
 from dataclasses import asdict, dataclass
 from typing import Any, Awaitable, Callable, Protocol
 
+from .desktop_notify import DesktopNotifier, GnomeDesktopNotifier
 from .ws_client import SendEnvelopeFn, WsEnvelope
 
 LOGGER = logging.getLogger(__name__)
@@ -20,7 +22,9 @@ TYPE_CLIPBOARD_PUSH = "clipboard.push"
 TYPE_CLIPBOARD_ACK = "clipboard.ack"
 TYPE_CLIPBOARD_REQUEST = "clipboard.request"
 MAX_CLIPBOARD_CHARS = 256 * 1024
+MAX_CLIPBOARD_IMAGE_BYTES = 10 * 1024 * 1024
 MAX_HISTORY_ITEMS = 30
+ALLOWED_IMAGE_MIMES = frozenset({"image/png", "image/jpeg", "image/webp", "image/gif"})
 
 
 def _text_hash(text: str) -> str:
@@ -91,6 +95,8 @@ class SystemClipboardAdapter(Protocol):
 
     async def write_text(self, text: str, *, sensitive: bool = False) -> bool: ...
 
+    async def write_image(self, data: bytes, mime: str = "image/png") -> bool: ...
+
     async def watch_changes(
         self,
         on_change: Callable[[str], Awaitable[None]],
@@ -154,6 +160,27 @@ class WaylandClipboardAdapter:
         proc.stdin.close()
         try:
             await asyncio.wait_for(proc.wait(), timeout=2.0)
+            return proc.returncode == 0
+        except asyncio.TimeoutError:
+            return True
+
+    async def write_image(self, data: bytes, mime: str = "image/png") -> bool:
+        if not self._wl_copy or not data:
+            return False
+        safe_mime = mime if mime in ALLOWED_IMAGE_MIMES else "image/png"
+        proc = await asyncio.create_subprocess_exec(
+            self._wl_copy,
+            "--type",
+            safe_mime,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        assert proc.stdin is not None
+        proc.stdin.write(data)
+        proc.stdin.close()
+        try:
+            await asyncio.wait_for(proc.wait(), timeout=5.0)
             return proc.returncode == 0
         except asyncio.TimeoutError:
             return True
@@ -222,11 +249,13 @@ class ClipboardSyncService:
         self,
         clipboard: SystemClipboardAdapter | None = None,
         *,
+        notifier: DesktopNotifier | None = None,
         auto_apply_incoming: bool = True,
         auto_push_outgoing: bool = True,
         loop_guard: ClipboardLoopGuard | None = None,
     ) -> None:
         self._clipboard = clipboard or WaylandClipboardAdapter()
+        self._notifier = notifier
         self._auto_apply_incoming = auto_apply_incoming
         self._auto_push_outgoing = auto_push_outgoing
         self._loop_guard = loop_guard or ClipboardLoopGuard()
@@ -334,6 +363,12 @@ class ClipboardSyncService:
         envelope: WsEnvelope,
         send: SendEnvelopeFn,
     ) -> None:
+        image_b64 = envelope.payload.get("image_base64")
+        mime = str(envelope.payload.get("mime") or "text/plain").strip().lower()
+        if isinstance(image_b64, str) and image_b64 and mime in ALLOWED_IMAGE_MIMES:
+            await self._handle_incoming_image_push(envelope, image_b64, mime, send)
+            return
+
         text = envelope.payload.get("text")
         if not isinstance(text, str) or not text or len(text) > MAX_CLIPBOARD_CHARS:
             await send(
@@ -348,6 +383,42 @@ class ClipboardSyncService:
         if self._auto_apply_incoming:
             applied = await self._clipboard.write_text(text, sensitive=sensitive)
         self._record(text, direction="incoming", sensitive=sensitive, peer=envelope.source)
+
+        await send(
+            TYPE_CLIPBOARD_ACK,
+            {"reply_to": envelope.id, "applied": applied},
+        )
+
+    async def _handle_incoming_image_push(
+        self,
+        envelope: WsEnvelope,
+        image_b64: str,
+        mime: str,
+        send: SendEnvelopeFn,
+    ) -> None:
+        try:
+            raw = base64.b64decode(image_b64, validate=True)
+        except Exception:
+            await send(TYPE_CLIPBOARD_ACK, {"reply_to": envelope.id, "applied": False})
+            return
+
+        if not raw or len(raw) > MAX_CLIPBOARD_IMAGE_BYTES:
+            await send(TYPE_CLIPBOARD_ACK, {"reply_to": envelope.id, "applied": False})
+            return
+
+        applied = False
+        if self._auto_apply_incoming:
+            applied = await self._clipboard.write_image(raw, mime=mime)
+
+        kb = max(1, round(len(raw) / 1024))
+        label = f"[Image {mime.split('/')[-1].upper()} · {kb} KB]"
+        self._record(label, direction="incoming", sensitive=False, peer=envelope.source)
+        if applied and self._notifier is not None:
+            await self._notifier.notify(
+                "Screenshot copied from Galaxy S24",
+                f"{mime.split('/')[-1].upper()} · {kb} KB — ready to paste (Ctrl+V)",
+                icon="image-x-generic-symbolic",
+            )
 
         await send(
             TYPE_CLIPBOARD_ACK,

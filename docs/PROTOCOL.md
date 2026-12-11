@@ -141,7 +141,9 @@
   - `POST /share/{token}/upload` (`X-File-Name` URL-encoded) — потоковая выгрузка файла с чужого ПК на S24.
 
 ### Модуль 4 — Общий буфер обмена (`clipboard.*`)
-- `clipboard.push` (S24 ↔ ПК): `{ "text": "...", "mime": "text/plain", "sensitive": false }` (лимит 256 КБ UTF-16 символов; на Android 16 при `sensitive: true` выставляется `ClipDescription.EXTRA_IS_SENSITIVE`).
+- `clipboard.push` (S24 ↔ ПК):
+  - текст: `{ "text": "...", "mime": "text/plain", "sensitive": false }` (лимит 256 КБ UTF-16 символов; на Android 16 при `sensitive: true` выставляется `ClipDescription.EXTRA_IS_SENSITIVE`);
+  - изображение / скриншот (S24 → ПК): `{ "mime": "image/png"|"image/jpeg"|"image/webp"|"image/gif", "image_base64": "...", "size": 420123, "sensitive": false }` (лимит 10 МБ; на Fedora GNOME кладётся в Wayland-буфер через `wl-copy --type <mime>`).
 - `clipboard.ack` (ответ на `clipboard.push`): `{ "reply_to": "<envelope_id>", "applied": true }`.
 - `clipboard.request` (ПК → S24): запрос последнего известного текста буфера (S24 отвечает `clipboard.push` с полем `reply_to`).
 
@@ -159,9 +161,9 @@
 - `dnd.ack` (ответ на `dnd.state`): `{ "reply_to": "<envelope_id>", "applied": true, "enabled": true }`.
 
 ### Модуль 8 — Статус ноутбука, питание и VPS (`status.*`, `power.*`)
-- `status.telemetry` (ПК → S24): `{ "host": "Fedora ROG", "platform": "linux", "battery_percent": 78, "is_charging": false, "cpu_temp_c": 54, "fan_rpm": 2400, "power_profile": "Balanced", "gpu_mode": "Hybrid", "charge_limit_percent": 80, "uptime_sec": 14400 }`.
+- `status.telemetry` (ПК → S24): `{ "host": "Fedora ROG", "platform": "linux", "battery_percent": 78, "is_charging": false, "cpu_temp_c": 54, "fan_rpm": 2400, "power_profile": "Balanced", "system_power_mode": "balanced", "gpu_mode": "Hybrid", "charge_limit_percent": 80, "uptime_sec": 14400 }`.
 - `status.request` (S24 → ПК): запрос свежего снапшота телеметрии.
-- `power.command` (S24 → ПК, белый список): `{ "kind": "profile", "value": "Quiet"|"Balanced"|"Performance" }`, `{ "kind": "charge_limit", "value": 60|80|100 }`, `{ "kind": "gpu_mode", "value": "Integrated"|"Hybrid" }`.
+- `power.command` (S24 → ПК, белый список): `{ "kind": "profile", "value": "Quiet"|"Balanced"|"Performance" }`, `{ "kind": "system_power_mode", "value": "power-saver"|"balanced"|"performance" }`, `{ "kind": "charge_limit", "value": 60|80|100 }`, `{ "kind": "gpu_mode", "value": "Integrated"|"Hybrid" }`.
 - VPS HTTP API (поверх WireGuard): `GET <base>/status`, `POST <base>/restart` `{ "service": "<whitelisted>" }`.
 
 ### Зарезервированные префиксы для остальных модулей Этапа 4

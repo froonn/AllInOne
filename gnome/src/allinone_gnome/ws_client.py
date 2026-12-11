@@ -315,7 +315,7 @@ class BridgeWsClient:
             create_connection=conn_factory,
             open_timeout=5.0,
             ping_interval=None,  # App-level system.ping/pong handles keepalive
-            max_size=2 * 1024 * 1024,
+            max_size=16 * 1024 * 1024,
         ) as ws:
             self._ws = ws
             self._connected_route_key = (route.candidate.kind.value, host, port)

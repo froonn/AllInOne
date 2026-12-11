@@ -35,8 +35,9 @@
 
     <string name="clipboard_msg_copied">Copied to S24 clipboard</string>
     <string name="clipboard_msg_sent">Sent to %1$d PC(s)</string>
+    <string name="clipboard_msg_image_sent">Image (%1$s) sent to PC clipboard</string>
     <string name="clipboard_msg_empty">Clipboard is empty</string>
-    <string name="clipboard_msg_too_large">Text exceeds 256 KB sync limit</string>
+    <string name="clipboard_msg_too_large">Clipboard item exceeds size limit</string>
     <string name="clipboard_msg_bridge_off">Start the Bridge server first</string>
     <string name="clipboard_msg_no_peers">No desktop companion connected</string>
 

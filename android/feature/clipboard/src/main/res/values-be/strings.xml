@@ -35,8 +35,9 @@
 
     <string name="clipboard_msg_copied">Скапіявана ў буфер S24</string>
     <string name="clipboard_msg_sent">Адпраўлена на ПК (%1$d)</string>
+    <string name="clipboard_msg_image_sent">Выява (%1$s) адпраўлена ў буфер ПК</string>
     <string name="clipboard_msg_empty">Буфер абмену пусты</string>
-    <string name="clipboard_msg_too_large">Тэкст перавышае ліміт 256 КБ</string>
+    <string name="clipboard_msg_too_large">Змесціва буфера перавышае ліміт памеру</string>
     <string name="clipboard_msg_bridge_off">Спачатку ўключыце сервер моста</string>
     <string name="clipboard_msg_no_peers">Няма падключаных ПК</string>
 

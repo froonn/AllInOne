@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import org.froonn.all_in_one.core.common.formatBytes
 import org.froonn.all_in_one.core.model.StatusTone
 import org.froonn.all_in_one.core.ui.components.AllInOneScaffold
 import org.froonn.all_in_one.core.ui.components.SectionCard
@@ -104,7 +105,14 @@ fun ClipboardScreen(
                 is ClipboardEffect.ShowOutcome -> when (val outcome = effect.outcome) {
                     is ClipboardPushOutcome.Sent -> {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        context.getString(R.string.clipboard_msg_sent, outcome.peerCount)
+                        if (outcome.isImage) {
+                            context.getString(
+                                R.string.clipboard_msg_image_sent,
+                                formatBytes(outcome.byteCount.toLong()),
+                            )
+                        } else {
+                            context.getString(R.string.clipboard_msg_sent, outcome.peerCount)
+                        }
                     }
 
                     ClipboardPushOutcome.EmptyClipboard ->
