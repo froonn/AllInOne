@@ -13,14 +13,18 @@ from .clipboard import ClipboardSyncService, SystemClipboardAdapter
 from .desktop_notify import DesktopNotifier, GnomeDesktopNotifier
 from .discovery import LinuxRouteDiscoverer, RouteDiscoverer
 from .ipc import DaemonIpcServer, default_socket_path
+from .media_mpris import MediaController
 from .models import DEFAULT_PROXY_HOST, DEFAULT_PROXY_PORT, PairedDevice
 from .mount import build_dav_uri, find_gvfs_mount_path
+from .notifications_dnd import DndAdapter, NotificationsDndService
+from .remote import RemoteCommandService, RemoteSystemController, trigger_phone_ring
 from .router import RouteManager
 from .share import ShareReceiverService, UrlOpenerFn, default_downloads_dir
 from .storage import DeviceRepository
+from .telemetry import StatusPowerService, TelemetryBackend
 from .tls_client import BridgeApiClient
 from .webdav_proxy import WebDavLoopbackProxy
-from .ws_client import BridgeWsClient
+from .ws_client import BridgeWsClient, SendEnvelopeFn
 
 LOGGER = logging.getLogger(__name__)
 
@@ -35,20 +39,30 @@ class AllInOneDaemon:
         discoverer: RouteDiscoverer | None = None,
         clipboard_adapter: SystemClipboardAdapter | None = None,
         notifier: DesktopNotifier | None = None,
+        media_controller: MediaController | None = None,
+        dnd_adapter: DndAdapter | None = None,
+        remote_controller: RemoteSystemController | None = None,
+        telemetry_backend: TelemetryBackend | None = None,
         url_opener: UrlOpenerFn | None = None,
         downloads_dir: Path | None = None,
         socket_path: Path | None = None,
         refresh_interval_sec: float = 15.0,
+        telemetry_interval_sec: float = 30.0,
         enable_ws: bool = True,
     ) -> None:
         self._repository = repository or DeviceRepository()
         self._discoverer = discoverer or LinuxRouteDiscoverer()
         self._clipboard_adapter = clipboard_adapter
         self._notifier = notifier or GnomeDesktopNotifier()
+        self._media_controller = media_controller
+        self._dnd_adapter = dnd_adapter
+        self._remote_controller = remote_controller
+        self._telemetry_backend = telemetry_backend
         self._url_opener = url_opener
         self._downloads_dir = downloads_dir or default_downloads_dir()
         self._socket_path = socket_path or default_socket_path()
         self._refresh_interval = refresh_interval_sec
+        self._telemetry_interval = telemetry_interval_sec
         self._enable_ws = enable_ws
 
         self._device: PairedDevice | None = None
@@ -57,6 +71,9 @@ class AllInOneDaemon:
         self._ws_client: BridgeWsClient | None = None
         self._clipboard_service: ClipboardSyncService | None = None
         self._share_service: ShareReceiverService | None = None
+        self._notifications_service: NotificationsDndService | None = None
+        self._remote_service: RemoteCommandService | None = None
+        self._status_power_service: StatusPowerService | None = None
         self._ipc = DaemonIpcServer(self._handle_rpc, socket_path=self._socket_path)
 
         self._wake_event = asyncio.Event()
@@ -82,6 +99,18 @@ class AllInOneDaemon:
     @property
     def share_service(self) -> ShareReceiverService | None:
         return self._share_service
+
+    @property
+    def notifications_service(self) -> NotificationsDndService | None:
+        return self._notifications_service
+
+    @property
+    def remote_service(self) -> RemoteCommandService | None:
+        return self._remote_service
+
+    @property
+    def status_power_service(self) -> StatusPowerService | None:
+        return self._status_power_service
 
     async def start(self) -> None:
         await self._ipc.start()
@@ -120,6 +149,12 @@ class AllInOneDaemon:
             await self.stop()
 
     async def _stop_device_services(self) -> None:
+        if self._status_power_service is not None:
+            await self._status_power_service.stop_publisher()
+            self._status_power_service = None
+        if self._notifications_service is not None:
+            await self._notifications_service.stop_watcher()
+            self._notifications_service = None
         if self._clipboard_service is not None:
             await self._clipboard_service.stop_watcher()
             self._clipboard_service = None
@@ -127,6 +162,7 @@ class AllInOneDaemon:
             await self._ws_client.stop()
             self._ws_client = None
         self._share_service = None
+        self._remote_service = None
         if self._proxy is not None:
             await self._proxy.stop()
             self._proxy = None
@@ -169,15 +205,42 @@ class AllInOneDaemon:
             notifier=self._notifier,
             url_opener=self._url_opener,
         )
+        self._notifications_service = NotificationsDndService(
+            self._clipboard_service,
+            notifier=self._notifier,
+            media_controller=self._media_controller,
+            dnd_adapter=self._dnd_adapter,
+        )
+        self._remote_service = RemoteCommandService(
+            controller=self._remote_controller,
+        )
+        self._status_power_service = StatusPowerService(
+            backend=self._telemetry_backend,
+            interval_sec=self._telemetry_interval,
+        )
 
         if self._enable_ws:
+            status_svc = self._status_power_service
+
+            async def _on_ws_connected(send: SendEnvelopeFn) -> None:
+                await status_svc.push_telemetry(send)
+
             self._ws_client = BridgeWsClient(
                 self._route_manager,
-                handlers=[self._clipboard_service, self._share_service],
+                handlers=[
+                    self._clipboard_service,
+                    self._share_service,
+                    self._notifications_service,
+                    self._remote_service,
+                    self._status_power_service,
+                ],
+                on_connected=_on_ws_connected,
             )
             ws_holder.append(self._ws_client)
             await self._ws_client.start()
             await self._clipboard_service.start_watcher(self._ws_client.send)
+            await self._notifications_service.start_watcher(self._ws_client.send)
+            await self._status_power_service.start_publisher(self._ws_client.send)
 
         # Trigger initial route selection asynchronously.
         self._wake_event.set()
@@ -271,6 +334,37 @@ class AllInOneDaemon:
                 "items": items,
             }
 
+        if method == "ring":
+            if self._route_manager is None:
+                raise RuntimeError("No paired device configured")
+            stop = bool(params.get("stop", False))
+            duration = int(params.get("duration_sec", 30))
+            send_fn = self._ws_client.send if self._ws_client is not None else None
+            return await trigger_phone_ring(
+                self._route_manager,
+                stop=stop,
+                duration_sec=duration,
+                send_ws=send_fn,
+            )
+
+        if method == "telemetry":
+            if self._status_power_service is None:
+                svc = StatusPowerService(backend=self._telemetry_backend)
+                snap = await svc.collect_snapshot()
+                return snap.to_dict()
+            snap = await self._status_power_service.collect_snapshot()
+            if params.get("push") and self._ws_client is not None:
+                await self._ws_client.send("status.telemetry", snap.to_payload())
+            return snap.to_dict()
+
+        if method == "events":
+            items = (
+                [ev.to_dict() for ev in self._notifications_service.events]
+                if self._notifications_service is not None
+                else []
+            )
+            return {"items": items}
+
         raise ValueError(f"Unknown RPC method: {method}")
 
     async def _build_status_response(self, *, refresh: bool = False) -> dict[str, Any]:
@@ -300,6 +394,12 @@ class AllInOneDaemon:
         proxy_port = self._proxy.port if self._proxy else DEFAULT_PROXY_PORT
         gvfs_path = find_gvfs_mount_path(proxy_host, proxy_port)
 
+        laptop_telemetry = (
+            self._status_power_service.last_snapshot.to_dict()
+            if (self._status_power_service and self._status_power_service.last_snapshot)
+            else None
+        )
+
         return {
             "daemon_running": True,
             "pid": os.getpid(),
@@ -317,6 +417,7 @@ class AllInOneDaemon:
             "gvfs_path": str(gvfs_path) if gvfs_path else None,
             "route": route.to_dict() if route else None,
             "device_status": device_status,
+            "laptop_telemetry": laptop_telemetry,
         }
 
 

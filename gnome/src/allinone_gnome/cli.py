@@ -24,8 +24,10 @@ from .mount import (
     umount_gvfs,
     umount_rclone,
 )
+from .remote import trigger_phone_ring
 from .router import RouteManager
 from .storage import DeviceRepository
+from .telemetry import LinuxAsusTelemetryBackend
 from .tls_client import BridgeApiClient
 
 
@@ -465,6 +467,76 @@ def shares_cmd(as_json: bool) -> None:
     for item in items:
         loc = f" -> {item['local_path']}" if item.get("local_path") else ""
         click.echo(f"[{item['kind'].upper():<4}] {item['title']} ({item['detail']}){loc}")
+
+
+@main.command("ring", help="Ring Galaxy S24 at full alarm volume (Find My Phone).")
+@click.option("--stop", is_flag=True, default=False, help="Stop an active Find My Phone alarm.")
+@click.option(
+    "--duration",
+    type=click.IntRange(5, 120),
+    default=30,
+    show_default=True,
+    help="Alarm duration in seconds.",
+)
+def ring_cmd(stop: bool, duration: int) -> None:
+    async def _run() -> dict[str, Any]:
+        ipc = DaemonIpcClient()
+        if await ipc.is_running():
+            return await ipc.call(
+                "ring", {"stop": stop, "duration_sec": duration}, timeout=5.0
+            )
+        repo = DeviceRepository()
+        device = repo.load_device()
+        if device is None:
+            raise click.ClickException("Not paired yet. Run `allinone pair` first.")
+        rm = RouteManager(device, repository=repo)
+        return await trigger_phone_ring(rm, stop=stop, duration_sec=duration)
+
+    try:
+        res = asyncio.run(_run())
+    except Exception as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if stop or not res.get("ringing", True):
+        click.echo("Find My Phone alarm stopped on Galaxy S24.")
+    else:
+        click.echo(
+            f"Ringing Galaxy S24 for {res.get('duration_sec', duration)}s "
+            "(run `allinone ring --stop` to silence)."
+        )
+
+
+@main.command("telemetry", help="Show local Fedora/ASUS ROG telemetry (and optionally push to S24).")
+@click.option("--json", "as_json", is_flag=True, default=False, help="Output JSON.")
+@click.option("--push", is_flag=True, default=False, help="Push snapshot to S24 over running daemon.")
+def telemetry_cmd(as_json: bool, push: bool) -> None:
+    async def _run() -> dict[str, Any]:
+        ipc = DaemonIpcClient()
+        if await ipc.is_running():
+            return await ipc.call("telemetry", {"push": push}, timeout=5.0)
+        snap = await LinuxAsusTelemetryBackend().collect()
+        return snap.to_dict()
+
+    data = asyncio.run(_run())
+    if as_json:
+        click.echo(json.dumps(data, indent=2))
+        return
+
+    chg = "charging" if data.get("is_charging") else "discharging"
+    click.echo(f"Host:         {data.get('host')} ({data.get('platform')})")
+    click.echo(
+        f"Battery:      {data.get('battery_percent')}% ({chg}) | "
+        f"Limit: {data.get('charge_limit_percent') or 'n/a'}%"
+    )
+    click.echo(
+        f"Thermals:     CPU {data.get('cpu_temp_c') or 'n/a'}°C | "
+        f"Fan {data.get('fan_rpm') if data.get('fan_rpm') is not None else 'n/a'} RPM"
+    )
+    click.echo(
+        f"ASUS / GPU:   Profile {data.get('power_profile') or 'n/a'} | "
+        f"GPU {data.get('gpu_mode') or 'n/a'}"
+    )
+    click.echo(f"Uptime:       {_format_uptime(int(data.get('uptime_sec', 0)) * 1000)}")
 
 
 @main.command("daemon", help="Run `allinone-daemon` in the foreground.")

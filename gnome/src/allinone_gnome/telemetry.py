@@ -1,0 +1,421 @@
+"""Laptop hardware telemetry and whitelisted ASUS ROG power control (Module 8)."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+import shutil
+import socket
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Protocol
+
+from .ws_client import SendEnvelopeFn, WsEnvelope
+
+LOGGER = logging.getLogger(__name__)
+
+TYPE_STATUS_TELEMETRY = "status.telemetry"
+TYPE_STATUS_REQUEST = "status.request"
+TYPE_POWER_COMMAND = "power.command"
+TYPE_POWER_ACK = "power.ack"
+
+ALLOWED_PROFILES = frozenset({"Quiet", "Balanced", "Performance"})
+ALLOWED_CHARGE_LIMITS = frozenset({60, 80, 100})
+ALLOWED_GPU_MODES = frozenset({"Integrated", "Hybrid"})
+
+_ACTIVE_PROFILE_RE = re.compile(r"Active profile(?:\s+is)?\s*:?\s*(\w+)", re.IGNORECASE)
+_CHARGE_LIMIT_RE = re.compile(r"(\d{2,3})\s*%")
+
+
+@dataclass(frozen=True, slots=True)
+class LaptopTelemetrySnapshot:
+    host: str
+    platform: str
+    battery_percent: int
+    is_charging: bool
+    cpu_temp_c: int | None
+    fan_rpm: int | None
+    power_profile: str | None
+    gpu_mode: str | None
+    charge_limit_percent: int | None
+    uptime_sec: int
+
+    def to_payload(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "host": self.host,
+            "platform": self.platform,
+            "battery_percent": self.battery_percent,
+            "is_charging": self.is_charging,
+            "uptime_sec": self.uptime_sec,
+        }
+        if self.cpu_temp_c is not None:
+            payload["cpu_temp_c"] = self.cpu_temp_c
+        if self.fan_rpm is not None:
+            payload["fan_rpm"] = self.fan_rpm
+        if self.power_profile is not None:
+            payload["power_profile"] = self.power_profile
+        if self.gpu_mode is not None:
+            payload["gpu_mode"] = self.gpu_mode
+        if self.charge_limit_percent is not None:
+            payload["charge_limit_percent"] = self.charge_limit_percent
+        return payload
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def parse_asusctl_profile(output: str) -> str | None:
+    match = _ACTIVE_PROFILE_RE.search(output)
+    if not match:
+        return None
+    raw = match.group(1).strip().lower()
+    for allowed in ALLOWED_PROFILES:
+        if allowed.lower() == raw:
+            return allowed
+    return None
+
+
+def parse_asusctl_battery_limit(output: str) -> int | None:
+    match = _CHARGE_LIMIT_RE.search(output)
+    if not match:
+        return None
+    val = int(match.group(1))
+    return val if 20 <= val <= 100 else None
+
+
+def parse_supergfxctl_mode(output: str) -> str | None:
+    for line in output.splitlines():
+        token = line.strip()
+        for allowed in ALLOWED_GPU_MODES:
+            if token.lower() == allowed.lower():
+                return allowed
+    return None
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return None
+
+
+def _read_int(path: Path) -> int | None:
+    raw = _read_text(path)
+    if raw is None:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return None
+
+
+def read_sysfs_battery(
+    power_supply_dir: Path = Path("/sys/class/power_supply"),
+) -> tuple[int, bool, int | None]:
+    """Return (battery_percent, is_charging, charge_limit_percent) from sysfs."""
+    if not power_supply_dir.is_dir():
+        return 0, False, None
+
+    ac_online = False
+    battery_dir: Path | None = None
+    for entry in sorted(power_supply_dir.iterdir()):
+        kind = _read_text(entry / "type")
+        if kind == "Mains":
+            if _read_int(entry / "online") == 1:
+                ac_online = True
+        elif kind == "Battery" and battery_dir is None:
+            battery_dir = entry
+
+    if battery_dir is None:
+        return 100 if ac_online else 0, ac_online, None
+
+    capacity = _read_int(battery_dir / "capacity")
+    status = (_read_text(battery_dir / "status") or "").lower()
+    limit = _read_int(battery_dir / "charge_control_end_threshold")
+
+    is_charging = status == "charging" or (status == "full" and ac_online)
+    pct = max(0, min(100, capacity if capacity is not None else 0))
+    return pct, is_charging, limit
+
+
+def read_sysfs_cpu_temp(hwmon_dir: Path = Path("/sys/class/hwmon")) -> int | None:
+    """Read CPU temperature in Celsius from Linux hwmon (coretemp/k10temp/zenpower/acpitz)."""
+    if not hwmon_dir.is_dir():
+        return None
+
+    preferred_order = ("coretemp", "k10temp", "zenpower", "acpitz")
+    by_name: dict[str, Path] = {}
+    for entry in sorted(hwmon_dir.iterdir()):
+        name = _read_text(entry / "name")
+        if name and name not in by_name:
+            by_name[name] = entry
+
+    for driver in preferred_order:
+        dev = by_name.get(driver)
+        if dev is None:
+            continue
+        # Prefer labeled Package / Tctl / Tdie sensor if present
+        temps: list[int] = []
+        package_temp: int | None = None
+        for temp_file in sorted(dev.glob("temp*_input")):
+            milli = _read_int(temp_file)
+            if milli is None or milli <= 0:
+                continue
+            celsius = round(milli / 1000.0)
+            label_file = temp_file.with_name(temp_file.name.replace("_input", "_label"))
+            label = (_read_text(label_file) or "").lower()
+            if any(tok in label for tok in ("package", "tctl", "tdie")):
+                package_temp = celsius
+                break
+            temps.append(celsius)
+        if package_temp is not None:
+            return package_temp
+        if temps:
+            return max(temps)
+    return None
+
+
+def read_sysfs_fan_rpm(hwmon_dir: Path = Path("/sys/class/hwmon")) -> int | None:
+    """Read maximum fan RPM from Linux hwmon (preferring `asus` / `asus-ec-sensors`)."""
+    if not hwmon_dir.is_dir():
+        return None
+
+    asus_rpms: list[int] = []
+    other_rpms: list[int] = []
+    for entry in sorted(hwmon_dir.iterdir()):
+        name = (_read_text(entry / "name") or "").lower()
+        rpms: list[int] = []
+        for fan_file in sorted(entry.glob("fan*_input")):
+            val = _read_int(fan_file)
+            if val is not None and val >= 0:
+                rpms.append(val)
+        if not rpms:
+            continue
+        if "asus" in name:
+            asus_rpms.extend(rpms)
+        else:
+            other_rpms.extend(rpms)
+
+    if asus_rpms:
+        return max(asus_rpms)
+    if other_rpms:
+        return max(other_rpms)
+    return None
+
+
+def read_proc_uptime(uptime_path: Path = Path("/proc/uptime")) -> int:
+    raw = _read_text(uptime_path)
+    if not raw:
+        return 0
+    try:
+        return max(0, int(float(raw.split()[0])))
+    except (ValueError, IndexError):
+        return 0
+
+
+class TelemetryBackend(Protocol):
+    """Abstract hardware telemetry + power control backend (mockable in tests)."""
+
+    async def collect(self) -> LaptopTelemetrySnapshot: ...
+
+    async def set_profile(self, profile: str) -> bool: ...
+
+    async def set_charge_limit(self, limit_percent: int) -> bool: ...
+
+    async def set_gpu_mode(self, mode: str) -> bool: ...
+
+
+class LinuxAsusTelemetryBackend:
+    """Reads Fedora Linux sysfs + `asusctl` v6 / `supergfxctl` and applies whitelisted commands."""
+
+    def __init__(
+        self,
+        *,
+        host_label: str | None = None,
+        power_supply_dir: Path = Path("/sys/class/power_supply"),
+        hwmon_dir: Path = Path("/sys/class/hwmon"),
+    ) -> None:
+        self._host = host_label or socket.gethostname() or "Fedora Laptop"
+        self._power_supply_dir = power_supply_dir
+        self._hwmon_dir = hwmon_dir
+        self._asusctl = shutil.which("asusctl")
+        self._supergfxctl = shutil.which("supergfxctl")
+
+    async def _run_cmd(self, args: list[str], *, timeout: float = 3.0) -> tuple[int, str]:
+        proc = await asyncio.create_subprocess_exec(
+            *args,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+        )
+        try:
+            out_b, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        except asyncio.TimeoutError:
+            proc.kill()
+            await proc.wait()
+            return 124, ""
+        return proc.returncode or 0, out_b.decode("utf-8", errors="replace")
+
+    async def collect(self) -> LaptopTelemetrySnapshot:
+        battery_pct, is_charging, charge_limit = read_sysfs_battery(self._power_supply_dir)
+        cpu_temp = read_sysfs_cpu_temp(self._hwmon_dir)
+        fan_rpm = read_sysfs_fan_rpm(self._hwmon_dir)
+        uptime_sec = read_proc_uptime()
+
+        profile: str | None = None
+        if self._asusctl:
+            code, out = await self._run_cmd([self._asusctl, "profile", "get"])
+            if code == 0:
+                profile = parse_asusctl_profile(out)
+            if charge_limit is None:
+                code_b, out_b = await self._run_cmd([self._asusctl, "battery", "info"])
+                if code_b == 0:
+                    charge_limit = parse_asusctl_battery_limit(out_b)
+
+        gpu_mode: str | None = None
+        if self._supergfxctl:
+            code_g, out_g = await self._run_cmd([self._supergfxctl, "-g"])
+            if code_g == 0:
+                gpu_mode = parse_supergfxctl_mode(out_g)
+
+        return LaptopTelemetrySnapshot(
+            host=self._host,
+            platform="linux",
+            battery_percent=battery_pct,
+            is_charging=is_charging,
+            cpu_temp_c=cpu_temp,
+            fan_rpm=fan_rpm,
+            power_profile=profile,
+            gpu_mode=gpu_mode,
+            charge_limit_percent=charge_limit,
+            uptime_sec=uptime_sec,
+        )
+
+    async def set_profile(self, profile: str) -> bool:
+        if profile not in ALLOWED_PROFILES or not self._asusctl:
+            return False
+        code, _ = await self._run_cmd([self._asusctl, "profile", "set", profile], timeout=4.0)
+        return code == 0
+
+    async def set_charge_limit(self, limit_percent: int) -> bool:
+        if limit_percent not in ALLOWED_CHARGE_LIMITS or not self._asusctl:
+            return False
+        code, _ = await self._run_cmd(
+            [self._asusctl, "battery", "limit", str(limit_percent)], timeout=4.0
+        )
+        return code == 0
+
+    async def set_gpu_mode(self, mode: str) -> bool:
+        if mode not in ALLOWED_GPU_MODES or not self._supergfxctl:
+            return False
+        code, _ = await self._run_cmd([self._supergfxctl, "-m", mode], timeout=8.0)
+        return code == 0
+
+
+class StatusPowerService:
+    """Pushes periodic `status.telemetry` and handles `status.request` / `power.command`."""
+
+    def __init__(
+        self,
+        backend: TelemetryBackend | None = None,
+        *,
+        interval_sec: float = 30.0,
+    ) -> None:
+        self._backend = backend or LinuxAsusTelemetryBackend()
+        self._interval = interval_sec
+        self._last_snapshot: LaptopTelemetrySnapshot | None = None
+        self._task: asyncio.Task[None] | None = None
+        self._stop_event = asyncio.Event()
+
+    @property
+    def handled_prefixes(self) -> tuple[str, ...]:
+        return ("status.", "power.")
+
+    @property
+    def last_snapshot(self) -> LaptopTelemetrySnapshot | None:
+        return self._last_snapshot
+
+    async def collect_snapshot(self) -> LaptopTelemetrySnapshot:
+        snap = await self._backend.collect()
+        self._last_snapshot = snap
+        return snap
+
+    async def push_telemetry(self, send: SendEnvelopeFn) -> LaptopTelemetrySnapshot:
+        snap = await self.collect_snapshot()
+        await send(TYPE_STATUS_TELEMETRY, snap.to_payload())
+        return snap
+
+    async def start_publisher(self, send: SendEnvelopeFn) -> None:
+        if self._task is not None:
+            return
+        self._stop_event.clear()
+
+        async def _loop() -> None:
+            while not self._stop_event.is_set():
+                try:
+                    await self.push_telemetry(send)
+                except Exception as exc:
+                    LOGGER.debug("Periodic telemetry push failed: %s", exc)
+                try:
+                    await asyncio.wait_for(self._stop_event.wait(), timeout=self._interval)
+                except asyncio.TimeoutError:
+                    pass
+
+        self._task = asyncio.create_task(_loop())
+
+    async def stop_publisher(self) -> None:
+        self._stop_event.set()
+        if self._task is not None:
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
+            self._task = None
+
+    async def on_message(
+        self,
+        envelope: WsEnvelope,
+        send: SendEnvelopeFn,
+    ) -> None:
+        if envelope.type == TYPE_STATUS_REQUEST:
+            await self.push_telemetry(send)
+            return
+
+        if envelope.type == TYPE_POWER_COMMAND:
+            await self._handle_power_command(envelope, send)
+
+    async def _handle_power_command(
+        self,
+        envelope: WsEnvelope,
+        send: SendEnvelopeFn,
+    ) -> None:
+        kind = str(envelope.payload.get("kind") or "").strip().lower()
+        value = envelope.payload.get("value")
+        applied = False
+
+        if kind == "profile" and isinstance(value, str) and value in ALLOWED_PROFILES:
+            applied = await self._backend.set_profile(value)
+        elif kind == "charge_limit":
+            try:
+                limit = int(value) if value is not None else -1
+            except (TypeError, ValueError):
+                limit = -1
+            if limit in ALLOWED_CHARGE_LIMITS:
+                applied = await self._backend.set_charge_limit(limit)
+        elif kind == "gpu_mode" and isinstance(value, str) and value in ALLOWED_GPU_MODES:
+            applied = await self._backend.set_gpu_mode(value)
+        else:
+            LOGGER.warning("Rejected non-whitelisted power.command: kind=%r value=%r", kind, value)
+
+        await send(
+            TYPE_POWER_ACK,
+            {
+                "reply_to": envelope.id,
+                "applied": applied,
+                "kind": kind,
+                "value": value,
+            },
+        )
+        if applied:
+            await self.push_telemetry(send)

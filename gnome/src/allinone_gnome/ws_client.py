@@ -134,6 +134,7 @@ class BridgeWsClient:
         peer_name: str | None = None,
         keepalive_interval_sec: float = 30.0,
         reconnect_delays: tuple[float, ...] = (1.0, 2.0, 5.0, 10.0),
+        on_connected: Callable[[SendEnvelopeFn], Awaitable[None]] | None = None,
     ) -> None:
         hostname = socket.gethostname() or "fedora"
         self._route_manager = route_manager
@@ -142,6 +143,7 @@ class BridgeWsClient:
         self._peer_name = peer_name or f"{hostname} (GNOME)"
         self._keepalive_interval = keepalive_interval_sec
         self._reconnect_delays = reconnect_delays
+        self._on_connected = on_connected
 
         self._ws: ClientConnection | None = None
         self._connected_route_key: tuple[str, str, int] | None = None
@@ -322,6 +324,12 @@ class BridgeWsClient:
                 route.candidate.kind.label,
                 route.candidate.authority,
             )
+
+            if self._on_connected is not None:
+                try:
+                    await self._on_connected(self.send)
+                except Exception as exc:
+                    LOGGER.debug("on_connected hook failed: %s", exc)
 
             keepalive_task = asyncio.create_task(self._keepalive_loop(ws))
             try:

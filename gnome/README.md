@@ -6,7 +6,13 @@
 - **TLS 1.3 + TOFU SHA-256 Certificate Pinning** (без `sudo`, без `davfs2` и без правки системных CA);
 - хранение токена и отпечатка сертификата в **GNOME Keyring** (`libsecret`);
 - приоритетный каскад маршрутов (`<500 мс`): **USB (`adb forward`) → Wi-Fi / Хотспот (Default Gateway + Avahi `_allinone._tcp` + `/api/endpoints`) → WireGuard**;
-- потоковый локальный loopback-прокси WebDAV (`http://127.0.0.1:18080/dav/`) + нативное монтирование в **GNOME Files (Nautilus)** через `gio mount` (и опциональный `rclone mount`).
+- потоковый локальный loopback-прокси WebDAV (`http://127.0.0.1:18080/dav/`) + нативное монтирование в **GNOME Files (Nautilus)** через `gio mount` (и опциональный `rclone mount`);
+- постоянный канал **`WSS /ws`** (с проверкой SHA-256 до HTTP Upgrade):
+  - **Модуль 3 (Share / «AirDrop»):** приём ссылок (`xdg-open` / копирование), текста и потоковое скачивание файлов в `~/Downloads/AllInOne` с уведомлениями GNOME;
+  - **Модуль 4 (Общий буфер обмена):** двусторонний синк Wayland (`wl-copy` / `wl-paste --watch`) с защитой от петель;
+  - **Модуль 6 (Пульт и «Найти телефон»):** слайды (`xdg-desktop-portal` RemoteDesktop), медиа (MPRIS D-Bus), громкость (`wpctl`), блокировка экрана (`loginctl`) и `allinone ring`;
+  - **Модуль 7 (Звонки, 2FA, DND):** критические уведомления о звонках + автопауза MPRIS, автокопирование 2FA OTP-кодов, двусторонняя синхронизация DND (`gsettings show-banners`);
+  - **Модуль 8 (Статус ASUS ROG):** телеметрия (`BAT1`, `coretemp`, `asus` fan RPM, `asusctl`, `supergfxctl`) и удалённое переключение профиля/лимита заряда/GPU по белому списку.
 
 ---
 
@@ -49,7 +55,16 @@ pip install --user --no-build-isolation -e .
    allinone umount --rclone
    ```
 
-5. **Опционально — автопереключение на USB при подключении кабеля (`udev`):**
+5. **Повседневные CLI-команды поверх `WSS /ws`:**
+   ```bash
+   allinone clip "текст"           # отправить текст на S24 (или без аргумента — из буфера Wayland)
+   allinone clip --pull            # запросить буфер с S24
+   allinone shares                 # список полученных ссылок и файлов
+   allinone ring                   # «Найти телефон» (звонок поверх беззвучного; --stop чтобы выключить)
+   allinone telemetry              # датчики и профили ASUS ROG (--push отправить на S24)
+   ```
+
+6. **Опционально — автопереключение на USB при подключении кабеля (`udev`):**
    ```bash
    sudo cp packaging/99-allinone-samsung.rules /etc/udev/rules.d/
    sudo udevadm control --reload-rules

@@ -71,6 +71,8 @@ class MockBridgeServer:
     access_policy: str = "LAN_AND_WIREGUARD"
     battery_percent: int = 84
     is_charging: bool = False
+    ringing: bool = False
+    ring_duration_sec: int = 0
     files: dict[str, bytes] = field(default_factory=dict)
     share_files: dict[str, bytes] = field(default_factory=dict)
     recorded_requests: list[tuple[str, str, dict[str, str]]] = field(default_factory=list)
@@ -183,6 +185,27 @@ class MockBridgeServer:
                         "access_policy": self.access_policy,
                         "connected_peers": 1,
                         "uptime_ms": 124500,
+                    },
+                )
+            elif path == "/api/ring" and method in ("POST", "DELETE"):
+                if method == "DELETE" or "action=stop" in target:
+                    self.ringing = False
+                    self.ring_duration_sec = 0
+                else:
+                    self.ringing = True
+                    self.ring_duration_sec = 30
+                    if "duration=" in target:
+                        try:
+                            self.ring_duration_sec = int(target.split("duration=", 1)[1].split("&", 1)[0])
+                        except ValueError:
+                            pass
+                await self._send_json(
+                    writer,
+                    200,
+                    {
+                        "ok": True,
+                        "ringing": self.ringing,
+                        "duration_sec": self.ring_duration_sec,
                     },
                 )
             elif method == "GET" and path.startswith("/api/share/files/"):
