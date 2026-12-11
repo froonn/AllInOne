@@ -601,3 +601,61 @@ def install_service_cmd(no_start: bool) -> None:
         click.echo("\nOptional USB auto-switch udev rule (Samsung S24):")
         click.echo(f"  sudo cp {repo_rules} /etc/udev/rules.d/")
         click.echo("  sudo udevadm control --reload-rules")
+
+
+@main.command("gui", help="Launch the native GTK4 + Libadwaita desktop application.")
+def gui_cmd() -> None:
+    from .gui.app import main as gui_main
+
+    raise SystemExit(gui_main(["allinone-gui"]))
+
+
+@main.command(
+    "install-desktop",
+    help="Install the GNOME application launcher (.desktop) and icon into ~/.local/share.",
+)
+def install_desktop_cmd() -> None:
+    packaging_dir = Path(__file__).resolve().parents[2] / "packaging"
+    src_svg = packaging_dir / "org.froonn.AllInOne.svg"
+
+    exec_bin = shutil.which("allinone-gui")
+    if not exec_bin:
+        candidate = Path.home() / ".local" / "bin" / "allinone-gui"
+        exec_bin = str(candidate) if candidate.exists() else f"{sys.executable} -m allinone_gnome.gui.app"
+
+    apps_dir = Path.home() / ".local" / "share" / "applications"
+    icons_dir = Path.home() / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps"
+    apps_dir.mkdir(parents=True, exist_ok=True)
+    icons_dir.mkdir(parents=True, exist_ok=True)
+
+    desktop_path = apps_dir / "org.froonn.AllInOne.desktop"
+    desktop_content = (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=AllInOne\n"
+        "GenericName=Galaxy S24 Companion\n"
+        "Comment=Сетевой диск, буфер обмена, Share, звонки/DND, пульт и телеметрия для Galaxy S24\n"
+        "Icon=org.froonn.AllInOne\n"
+        f"Exec={exec_bin}\n"
+        "Terminal=false\n"
+        "Categories=Utility;Network;GTK;GNOME;\n"
+        "Keywords=Android;Galaxy;S24;WebDAV;Clipboard;Share;Bridge;\n"
+        "StartupNotify=true\n"
+        "StartupWMClass=org.froonn.AllInOne\n"
+    )
+    desktop_path.write_text(desktop_content, encoding="utf-8")
+    click.echo(f"Wrote {desktop_path}")
+
+    if src_svg.exists():
+        icon_dest = icons_dir / "org.froonn.AllInOne.svg"
+        shutil.copy2(src_svg, icon_dest)
+        click.echo(f"Installed icon {icon_dest}")
+
+    if shutil.which("update-desktop-database"):
+        subprocess.run(["update-desktop-database", str(apps_dir)], check=False)
+    if shutil.which("gtk-update-icon-cache"):
+        subprocess.run(
+            ["gtk-update-icon-cache", "-q", "-t", "-f", str(Path.home() / ".local" / "share" / "icons" / "hicolor")],
+            check=False,
+        )
+    click.echo("AllInOne is now available in the GNOME application menu.")

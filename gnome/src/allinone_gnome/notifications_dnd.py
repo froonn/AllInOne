@@ -212,6 +212,7 @@ class NotificationsDndService:
         dnd_adapter: DndAdapter | None = None,
         coordinator: DndSyncCoordinator | None = None,
         sync_dnd: bool = True,
+        pause_media_on_call: bool = True,
     ) -> None:
         self._clipboard = clipboard_service
         self._notifier = notifier or GnomeDesktopNotifier()
@@ -219,6 +220,7 @@ class NotificationsDndService:
         self._dnd = dnd_adapter or GnomeGsettingsDndAdapter()
         self._coordinator = coordinator or DndSyncCoordinator()
         self._sync_dnd = sync_dnd
+        self._pause_media_on_call = pause_media_on_call
 
         self._active_call_notif_id: int = 0
         self._paused_players: list[str] = []
@@ -299,7 +301,7 @@ class NotificationsDndService:
         pause_media = bool(payload.get("pause_media", True))
 
         if state == "ringing":
-            if pause_media:
+            if pause_media and self._pause_media_on_call:
                 self._paused_players = await self._media.pause_all_playing()
             self._active_call_notif_id = await self._notifier.notify(
                 f"Incoming call: {caller}",

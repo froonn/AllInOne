@@ -14,8 +14,15 @@ from .desktop_notify import DesktopNotifier, GnomeDesktopNotifier
 from .discovery import LinuxRouteDiscoverer, RouteDiscoverer
 from .ipc import DaemonIpcServer, default_socket_path
 from .media_mpris import MediaController
-from .models import DEFAULT_PROXY_HOST, DEFAULT_PROXY_PORT, PairedDevice
-from .mount import build_dav_uri, find_gvfs_mount_path
+from .models import DEFAULT_PROXY_HOST, DEFAULT_PROXY_PORT, PairedDevice, PairingPayload
+from .mount import (
+    build_dav_uri,
+    find_gvfs_mount_path,
+    mount_gvfs,
+    mount_rclone,
+    umount_gvfs,
+    umount_rclone,
+)
 from .notifications_dnd import DndAdapter, NotificationsDndService
 from .remote import (
     GnomeRemoteController,
@@ -65,6 +72,7 @@ class AllInOneDaemon:
         self._remote_controller = remote_controller
         self._telemetry_backend = telemetry_backend
         self._url_opener = url_opener
+        self._downloads_dir_override = downloads_dir
         self._downloads_dir = downloads_dir or default_downloads_dir()
         self._socket_path = socket_path or default_socket_path()
         self._refresh_interval = refresh_interval_sec
@@ -194,6 +202,12 @@ class AllInOneDaemon:
             on_route_changed=_on_route_changed,
         )
         cfg = self._device.config
+        settings = cfg.settings
+        self._downloads_dir = (
+            self._downloads_dir_override
+            if self._downloads_dir_override is not None
+            else Path(settings.downloads_dir).expanduser()
+        )
         self._proxy = WebDavLoopbackProxy(
             self._route_manager,
             host=cfg.proxy_host,
@@ -204,6 +218,8 @@ class AllInOneDaemon:
         self._clipboard_service = ClipboardSyncService(
             clipboard=self._clipboard_adapter,
             notifier=self._notifier,
+            auto_apply_incoming=settings.clipboard_auto_apply,
+            auto_push_outgoing=settings.clipboard_auto_push,
         )
         self._share_service = ShareReceiverService(
             self._route_manager,
@@ -211,12 +227,15 @@ class AllInOneDaemon:
             downloads_dir=self._downloads_dir,
             notifier=self._notifier,
             url_opener=self._url_opener,
+            auto_open_urls=settings.share_auto_open_urls,
         )
         self._notifications_service = NotificationsDndService(
             self._clipboard_service,
             notifier=self._notifier,
             media_controller=self._media_controller,
             dnd_adapter=self._dnd_adapter,
+            sync_dnd=settings.dnd_sync_enabled,
+            pause_media_on_call=settings.call_pause_media,
         )
         remote_ctrl = self._remote_controller
         if remote_ctrl is None:
@@ -241,9 +260,11 @@ class AllInOneDaemon:
 
         if self._enable_ws:
             status_svc = self._status_power_service
+            telemetry_enabled = settings.telemetry_enabled
 
             async def _on_ws_connected(send: SendEnvelopeFn) -> None:
-                await status_svc.push_telemetry(send)
+                if telemetry_enabled:
+                    await status_svc.push_telemetry(send)
 
             self._ws_client = BridgeWsClient(
                 self._route_manager,
@@ -260,7 +281,8 @@ class AllInOneDaemon:
             await self._ws_client.start()
             await self._clipboard_service.start_watcher(self._ws_client.send)
             await self._notifications_service.start_watcher(self._ws_client.send)
-            await self._status_power_service.start_publisher(self._ws_client.send)
+            if telemetry_enabled:
+                await self._status_power_service.start_publisher(self._ws_client.send)
 
         # Trigger initial route selection asynchronously.
         self._wake_event.set()
@@ -384,6 +406,114 @@ class AllInOneDaemon:
                 else []
             )
             return {"items": items}
+
+        if method == "dashboard":
+            status = await self._build_status_response(refresh=bool(params.get("refresh")))
+            clip_items = (
+                [item.to_dict() for item in self._clipboard_service.history]
+                if self._clipboard_service is not None
+                else []
+            )
+            share_items = (
+                [item.to_dict() for item in self._share_service.history]
+                if self._share_service is not None
+                else []
+            )
+            event_items = (
+                [ev.to_dict() for ev in self._notifications_service.events]
+                if self._notifications_service is not None
+                else []
+            )
+            settings = (
+                self._device.config.settings.to_dict()
+                if self._device is not None
+                else None
+            )
+            has_restore_token = bool(
+                self._device is not None and self._device.config.remote_restore_token
+            )
+            return {
+                "status": status,
+                "clipboard_history": clip_items,
+                "share_history": share_items,
+                "events": event_items,
+                "settings": settings,
+                "has_remote_restore_token": has_restore_token,
+            }
+
+        if method == "update_settings":
+            updates = params.get("settings")
+            if not isinstance(updates, dict):
+                raise ValueError("settings must be a JSON object")
+            updated = self._repository.update_settings(updates)
+            if updated is None:
+                raise RuntimeError("No paired device configured")
+            await self._reload_device_state()
+            return {"settings": updated.to_dict()}
+
+        if method == "clear_remote_token":
+            self._repository.update_remote_restore_token(None)
+            await self._reload_device_state()
+            return {"cleared": True}
+
+        if method == "pair":
+            raw_json = str(params.get("json") or "")
+            payload = PairingPayload.from_json(raw_json)
+            saved = self._repository.save_pairing(payload)
+            await self._reload_device_state()
+            route = (
+                await self._route_manager.select_best_route()
+                if self._route_manager is not None
+                else None
+            )
+            return {
+                "paired": True,
+                "device_name": saved.device_name,
+                "route": route.to_dict() if route else None,
+            }
+
+        if method == "unpair":
+            self._repository.clear()
+            await self._reload_device_state()
+            return {"paired": False}
+
+        if method == "mount":
+            if self._device is None or self._route_manager is None:
+                raise RuntimeError("No paired device configured")
+            route = await self._route_manager.select_best_route()
+            if route is None:
+                raise RuntimeError("Phone is unreachable on USB, Wi-Fi/Hotspot, and WireGuard")
+            cfg = self._device.config
+            proxy_host = self._proxy.host if self._proxy else cfg.proxy_host
+            proxy_port = self._proxy.port if self._proxy else cfg.proxy_port
+            if params.get("rclone"):
+                res = await mount_rclone(proxy_host, proxy_port, Path(cfg.symlink_path))
+            else:
+                symlink = None if params.get("no_symlink") else cfg.symlink_path
+                res = await mount_gvfs(
+                    proxy_host,
+                    proxy_port,
+                    symlink_path=symlink,
+                    open_files=bool(params.get("open", False)),
+                )
+            return {
+                "ok": res.ok,
+                "dav_uri": res.dav_uri,
+                "mount_path": str(res.mount_path) if res.mount_path else None,
+                "symlink_path": str(res.symlink_path) if res.symlink_path else None,
+                "message": res.message,
+            }
+
+        if method == "umount":
+            cfg = self._device.config if self._device is not None else self._repository.load_config()
+            host = cfg.proxy_host if cfg else DEFAULT_PROXY_HOST
+            port = cfg.proxy_port if cfg else DEFAULT_PROXY_PORT
+            symlink = cfg.symlink_path if cfg else "~/GalaxyS24"
+            if params.get("rclone"):
+                res = await umount_rclone(Path(symlink))
+            else:
+                res = await umount_gvfs(host, port, symlink_path=symlink)
+            return {"ok": res.ok, "message": res.message}
 
         raise ValueError(f"Unknown RPC method: {method}")
 

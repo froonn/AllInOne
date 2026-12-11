@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=AllInOne
+GenericName=Galaxy S24 Companion
+Comment=Сетевой диск, буфер обмена, Share, звонки/DND, пульт и телеметрия для Galaxy S24
+Icon=org.froonn.AllInOne
+Exec=allinone-gui
+Terminal=false
+Categories=Utility;Network;GTK;GNOME;
+Keywords=Android;Galaxy;S24;WebDAV;Clipboard;Share;Bridge;
+StartupNotify=true
+StartupWMClass=org.froonn.AllInOne

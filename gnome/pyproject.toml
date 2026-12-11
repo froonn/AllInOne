@@ -22,6 +22,7 @@ dev = [
 [project.scripts]
 allinone = "allinone_gnome.cli:main"
 allinone-daemon = "allinone_gnome.daemon:main"
+allinone-gui = "allinone_gnome.gui.app:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

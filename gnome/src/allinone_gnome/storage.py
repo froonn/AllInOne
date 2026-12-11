@@ -9,6 +9,7 @@ import logging
 import os
 
 from .models import (
+    CompanionSettings,
     PairedDevice,
     PairedDeviceConfig,
     PairedSecrets,
@@ -192,6 +193,7 @@ class DeviceRepository:
             adb_local_port=adb_local_port if adb_local_port is not None else (existing.adb_local_port if existing else 18443),
             symlink_path=symlink_path if symlink_path is not None else (existing.symlink_path if existing else "~/GalaxyS24"),
             remote_restore_token=existing.remote_restore_token if existing else None,
+            settings=existing.settings if existing else CompanionSettings(),
         )
         secrets = PairedSecrets(token=payload.token, cert_sha256=payload.cert_sha256)
         self._secret_store.save_secrets(secrets)
@@ -250,6 +252,18 @@ class DeviceRepository:
             config.remote_restore_token = cleaned
             self.save_config(config)
         return config
+
+    def update_settings(self, updates: dict[str, object]) -> CompanionSettings | None:
+        config = self.load_config()
+        if config is None:
+            return None
+        merged = config.settings.to_dict()
+        for key in merged:
+            if key in updates:
+                merged[key] = updates[key]
+        config.settings = CompanionSettings.from_dict(merged)
+        self.save_config(config)
+        return config.settings
 
     def clear(self) -> None:
         self._secret_store.clear_secrets()

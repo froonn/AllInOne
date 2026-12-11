@@ -103,6 +103,36 @@ class PairingPayload:
 
 
 @dataclass(slots=True)
+class CompanionSettings:
+    """User-configurable toggles for GNOME companion modules."""
+
+    clipboard_auto_apply: bool = True
+    clipboard_auto_push: bool = True
+    share_auto_open_urls: bool = True
+    downloads_dir: str = "~/Downloads/AllInOne"
+    call_pause_media: bool = True
+    dnd_sync_enabled: bool = True
+    telemetry_enabled: bool = True
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None) -> CompanionSettings:
+        if not isinstance(data, dict):
+            return cls()
+        return cls(
+            clipboard_auto_apply=bool(data.get("clipboard_auto_apply", True)),
+            clipboard_auto_push=bool(data.get("clipboard_auto_push", True)),
+            share_auto_open_urls=bool(data.get("share_auto_open_urls", True)),
+            downloads_dir=str(data.get("downloads_dir") or "~/Downloads/AllInOne"),
+            call_pause_media=bool(data.get("call_pause_media", True)),
+            dnd_sync_enabled=bool(data.get("dnd_sync_enabled", True)),
+            telemetry_enabled=bool(data.get("telemetry_enabled", True)),
+        )
+
+
+@dataclass(slots=True)
 class PairedDeviceConfig:
     """Non-secret device metadata stored in XDG config (secrets live in Keyring)."""
 
@@ -116,9 +146,12 @@ class PairedDeviceConfig:
     adb_local_port: int = DEFAULT_ADB_LOCAL_PORT
     symlink_path: str = "~/GalaxyS24"
     remote_restore_token: str | None = None
+    settings: CompanionSettings = field(default_factory=CompanionSettings)
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        data["settings"] = self.settings.to_dict()
+        return data
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PairedDeviceConfig:
@@ -138,6 +171,7 @@ class PairedDeviceConfig:
             adb_local_port=int(data.get("adb_local_port", DEFAULT_ADB_LOCAL_PORT)),
             symlink_path=str(data.get("symlink_path") or "~/GalaxyS24"),
             remote_restore_token=str(raw_restore).strip() if raw_restore else None,
+            settings=CompanionSettings.from_dict(data.get("settings")),
         )
 
 

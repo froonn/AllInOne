@@ -109,6 +109,23 @@ def test_daemon_ipc_status_and_routes(tmp_path: Path) -> None:
             routes = await client.call("routes")
             assert len(routes["routes"]) == 1
             assert routes["routes"][0]["ok"] is True
+
+            # Dashboard & settings RPCs used by GTK4/Libadwaita GUI
+            dash = await client.call("dashboard")
+            assert dash["status"]["paired"] is True
+            assert dash["settings"]["clipboard_auto_apply"] is True
+            assert dash["has_remote_restore_token"] is False
+
+            updated = await client.call(
+                "update_settings",
+                {"settings": {"share_auto_open_urls": False, "dnd_sync_enabled": False}},
+            )
+            assert updated["settings"]["share_auto_open_urls"] is False
+            assert updated["settings"]["dnd_sync_enabled"] is False
+            reloaded_cfg = repo.load_config()
+            assert reloaded_cfg is not None
+            assert reloaded_cfg.settings.share_auto_open_urls is False
+            assert reloaded_cfg.settings.dnd_sync_enabled is False
         finally:
             await daemon.stop()
             await srv.stop()

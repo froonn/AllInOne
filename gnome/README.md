@@ -1,6 +1,6 @@
 # AllInOne — Fedora / GNOME Companion
 
-Десктопный фоновый демон (`allinone-daemon`) и CLI (`allinone`) для связки ноутбука на **Fedora Linux / GNOME (Wayland)** с Android-приложением `AllInOne` (`../android/`).
+Десктопный фоновый демон (`allinone-daemon`), CLI (`allinone`) и нативное **GTK4 + Libadwaita** приложение (`allinone-gui`) для связки ноутбука на **Fedora Linux / GNOME (Wayland)** с Android-приложением `AllInOne` (`../android/`).
 
 Реализует контракт [../docs/PROTOCOL.md](../docs/PROTOCOL.md) и план [../docs/INTEGRATION_GNOME.md](../docs/INTEGRATION_GNOME.md):
 - **TLS 1.3 + TOFU SHA-256 Certificate Pinning** (без `sudo`, без `davfs2` и без правки системных CA);
@@ -64,7 +64,13 @@ pip install --user --no-build-isolation -e .
    allinone telemetry              # датчики и профили ASUS ROG (--push отправить на S24)
    ```
 
-6. **Опционально — автопереключение на USB при подключении кабеля (`udev`):**
+6. **Нативное десктопное приложение (GTK4 + Libadwaita):**
+   ```bash
+   allinone install-desktop        # добавляет иконку и ярлык AllInOne в меню приложений GNOME
+   allinone gui                    # или просто `allinone-gui` / запуск из меню GNOME
+   ```
+
+7. **Опционально — автопереключение на USB при подключении кабеля (`udev`):**
    ```bash
    sudo cp packaging/99-allinone-samsung.rules /etc/udev/rules.d/
    sudo udevadm control --reload-rules
