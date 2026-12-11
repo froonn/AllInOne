@@ -1,10 +1,20 @@
 package org.froonn.all_in_one.feature.status
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -31,9 +41,12 @@ import org.froonn.all_in_one.feature.status.model.StatusStorageState
 import org.froonn.all_in_one.feature.status.model.VpsServiceStatus
 import org.froonn.all_in_one.feature.status.model.VpsStatusSnapshot
 import org.froonn.all_in_one.feature.status.model.formatCompactUptime
+import org.froonn.all_in_one.feature.status.sync.PowerCommandAck
 import org.froonn.all_in_one.feature.status.sync.StatusCommandDispatcher
 import org.froonn.all_in_one.feature.status.sync.StatusNotifier
 import org.froonn.all_in_one.feature.status.sync.StatusWsHandler
+import org.froonn.all_in_one.feature.status.ui.StatusEffect
+import org.froonn.all_in_one.feature.status.ui.StatusViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -171,6 +184,100 @@ class StatusFeatureTest {
         assertTrue(VpsServiceNameValidator.isValid("wg-quick@wg0"))
         assertFalse(VpsServiceNameValidator.isValid("foo; bar"))
         assertFalse(VpsServiceNameValidator.isValid("-bad"))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun optimisticPowerSwitchIsSilentOnSuccessAndRollsBackWithEffectOnFailureOrTimeout() = runTest {
+        val dispatcherMain = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcherMain)
+        try {
+            val repo = InMemoryStatusRepository()
+            repo.saveLaptopTelemetry(
+                LaptopTelemetry(
+                    host = "Fedora ROG",
+                    batteryPercent = 80,
+                    powerProfile = LaptopPowerProfile.BALANCED,
+                    systemPowerMode = LaptopSystemPowerMode.BALANCED,
+                    gpuMode = LaptopGpuMode.HYBRID,
+                    chargeLimitPercent = 80,
+                    updatedAtMillis = 1_000L,
+                ),
+            )
+            val peer = ConnectedPeer("fedora-1", "Fedora ROG", "linux", BridgeTransport.LOCAL_WIFI, 1_000L)
+            val messenger = object : BridgeMessenger {
+                override val connectionState: StateFlow<BridgeConnectionState> =
+                    MutableStateFlow(BridgeConnectionState(isRunning = true, isAvailable = true, peers = listOf(peer)))
+                        .asStateFlow()
+                override suspend fun broadcast(type: String, payload: JsonObject) = Unit
+                override suspend fun sendToPeer(peerId: String, type: String, payload: JsonObject) = Unit
+            }
+            val vpsClient = object : VpsApiClient {
+                override suspend fun fetchStatus(baseUrl: String, bearerToken: String) =
+                    AppResult.Success(VpsStatusSnapshot())
+                override suspend fun restartService(baseUrl: String, bearerToken: String, serviceName: String) =
+                    AppResult.Success(Unit)
+            }
+            val acks = MutableSharedFlow<PowerCommandAck>(extraBufferCapacity = 8)
+            val viewModel = StatusViewModel(
+                messenger = messenger,
+                repository = repo,
+                dispatcher = StatusCommandDispatcher(messenger, repo, vpsClient),
+                powerAcks = acks,
+                ackTimeoutMillis = 500L,
+            )
+
+            val effects = mutableListOf<StatusEffect>()
+            val collectUi = launch { viewModel.uiState.collect {} }
+            val collectEffects = launch { viewModel.effects.collect { effects += it } }
+            runCurrent()
+
+            // 1. Synced optimistic switch -> both buttons update immediately, zero snackbar on ack=true
+            viewModel.setPowerProfile(LaptopPowerProfile.QUIET)
+            runCurrent()
+            assertEquals(LaptopPowerProfile.QUIET, viewModel.uiState.value.laptop?.powerProfile)
+            assertEquals(LaptopSystemPowerMode.POWER_SAVER, viewModel.uiState.value.laptop?.systemPowerMode)
+            assertTrue(effects.isEmpty())
+
+            acks.tryEmit(PowerCommandAck(kind = "profile", value = "Quiet", applied = true))
+            runCurrent()
+            repo.saveLaptopTelemetry(
+                repo.mutable.value.cachedLaptop!!.copy(
+                    powerProfile = LaptopPowerProfile.QUIET,
+                    systemPowerMode = LaptopSystemPowerMode.POWER_SAVER,
+                    updatedAtMillis = 2_000L,
+                ),
+            )
+            runCurrent()
+            assertEquals(LaptopPowerProfile.QUIET, viewModel.uiState.value.laptop?.powerProfile)
+            assertEquals(LaptopSystemPowerMode.POWER_SAVER, viewModel.uiState.value.laptop?.systemPowerMode)
+            assertTrue(effects.isEmpty())
+
+            // 2. Failed command (applied=false) -> rolls back to real state and emits CommandFailed
+            viewModel.setGpuMode(LaptopGpuMode.INTEGRATED)
+            runCurrent()
+            assertEquals(LaptopGpuMode.INTEGRATED, viewModel.uiState.value.laptop?.gpuMode)
+            acks.tryEmit(PowerCommandAck(kind = "gpu_mode", value = "Integrated", applied = false))
+            runCurrent()
+            assertEquals(LaptopGpuMode.HYBRID, viewModel.uiState.value.laptop?.gpuMode)
+            assertEquals(listOf(StatusEffect.CommandFailed), effects)
+
+            // 3. Timeout with no ack -> rolls back and emits CommandFailed
+            effects.clear()
+            viewModel.setChargeLimit(100)
+            runCurrent()
+            assertEquals(100, viewModel.uiState.value.laptop?.chargeLimitPercent)
+            advanceTimeBy(600L)
+            runCurrent()
+            assertEquals(80, viewModel.uiState.value.laptop?.chargeLimitPercent)
+            assertEquals(listOf(StatusEffect.CommandFailed), effects)
+
+            collectUi.cancel()
+            collectEffects.cancel()
+            advanceUntilIdle()
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 }
 

@@ -83,7 +83,7 @@ fun StatusScreen(
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             val msg = when (effect) {
-                StatusEffect.CommandSent -> context.getString(R.string.status_msg_command_sent)
+                StatusEffect.CommandFailed -> context.getString(R.string.status_msg_command_failed)
                 StatusEffect.LaptopOffline -> context.getString(R.string.status_msg_laptop_offline)
                 is StatusEffect.VpsMessage -> effect.text
                 is StatusEffect.ServiceRestarted -> context.getString(R.string.status_msg_restarted, effect.name)

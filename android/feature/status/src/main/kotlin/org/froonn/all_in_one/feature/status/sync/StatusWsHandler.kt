@@ -1,5 +1,8 @@
 package org.froonn.all_in_one.feature.status.sync
 
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -17,9 +20,16 @@ import org.froonn.all_in_one.feature.status.model.LaptopPowerProfile
 import org.froonn.all_in_one.feature.status.model.LaptopSystemPowerMode
 import org.froonn.all_in_one.feature.status.model.LaptopTelemetry
 
+data class PowerCommandAck(
+    val kind: String,
+    val value: String,
+    val applied: Boolean,
+)
+
 /**
- * Receives `status.telemetry` packets pushed by the desktop daemon (`allinone-agent`) over `WSS /ws`,
- * caches the latest snapshot in [StatusRepository], and triggers low-battery notifications with hysteresis.
+ * Receives `status.telemetry` and `power.ack` packets pushed by the desktop daemon (`allinone-agent`)
+ * over `WSS /ws`, caches the latest snapshot in [StatusRepository], emits power acknowledgements,
+ * and triggers low-battery notifications with hysteresis.
  */
 class StatusWsHandler(
     private val repository: StatusRepository,
@@ -28,6 +38,9 @@ class StatusWsHandler(
     private val timeProvider: TimeProvider,
 ) : BridgeWsHandler {
 
+    private val _powerAcks = MutableSharedFlow<PowerCommandAck>(extraBufferCapacity = 16)
+    val powerAcks: SharedFlow<PowerCommandAck> = _powerAcks.asSharedFlow()
+
     override val handledPrefixes: Set<String> = setOf("status.", "power.")
 
     override suspend fun onMessage(
@@ -35,6 +48,16 @@ class StatusWsHandler(
         peer: ConnectedPeer,
         reply: suspend (WsEnvelope) -> Unit,
     ) {
+        if (envelope.type == TYPE_POWER_ACK) {
+            val p = envelope.payload
+            val kind = p["kind"]?.jsonPrimitive?.contentOrNull?.trim()?.lowercase().orEmpty()
+            val value = p["value"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+            val applied = p["applied"]?.jsonPrimitive?.booleanOrNull ?: false
+            if (kind.isNotEmpty()) {
+                _powerAcks.tryEmit(PowerCommandAck(kind = kind, value = value, applied = applied))
+            }
+            return
+        }
         if (envelope.type != TYPE_TELEMETRY) return
 
         val p = envelope.payload

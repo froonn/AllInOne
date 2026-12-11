@@ -16,6 +16,12 @@ enum class LaptopPowerProfile(val wireValue: String) {
         PERFORMANCE -> QUIET
     }
 
+    fun toSystemPowerMode(): LaptopSystemPowerMode = when (this) {
+        QUIET -> LaptopSystemPowerMode.POWER_SAVER
+        BALANCED -> LaptopSystemPowerMode.BALANCED
+        PERFORMANCE -> LaptopSystemPowerMode.PERFORMANCE
+    }
+
     companion object {
         fun fromWire(raw: String?): LaptopPowerProfile? =
             entries.firstOrNull { it.wireValue.equals(raw?.trim(), ignoreCase = true) }
@@ -28,6 +34,12 @@ enum class LaptopSystemPowerMode(val wireValue: String) {
     BALANCED("balanced"),
     PERFORMANCE("performance"),
     ;
+
+    fun toPowerProfile(): LaptopPowerProfile = when (this) {
+        POWER_SAVER -> LaptopPowerProfile.QUIET
+        BALANCED -> LaptopPowerProfile.BALANCED
+        PERFORMANCE -> LaptopPowerProfile.PERFORMANCE
+    }
 
     companion object {
         fun fromWire(raw: String?): LaptopSystemPowerMode? =

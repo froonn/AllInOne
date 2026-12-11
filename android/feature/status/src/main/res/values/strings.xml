@@ -57,6 +57,7 @@
     <string name="status_notif_laptop_low_body">Remaining battery: %1$d%%</string>
 
     <string name="status_msg_command_sent">Power command sent to laptop</string>
+    <string name="status_msg_command_failed">Failed to change laptop power mode</string>
     <string name="status_msg_laptop_offline">Laptop is not connected</string>
     <string name="status_msg_restarted">Restarted %1$s</string>
 </resources>

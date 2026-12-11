@@ -62,6 +62,7 @@ val statusModule = module {
             messenger = get(),
             repository = get(),
             dispatcher = get(),
+            powerAcks = get<StatusWsHandler>().powerAcks,
         )
     }
 }

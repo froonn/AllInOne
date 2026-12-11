@@ -57,6 +57,7 @@
     <string name="status_notif_laptop_low_body">Засталося зараду: %1$d%%</string>
 
     <string name="status_msg_command_sent">Каманда сілкавання адпраўлена на ноўтбук</string>
+    <string name="status_msg_command_failed">Не ўдалося пераключыць рэжым сілкавання</string>
     <string name="status_msg_laptop_offline">Ноўтбук не падключаны</string>
     <string name="status_msg_restarted">Перазапушчаны сэрвіс %1$s</string>
 </resources>
