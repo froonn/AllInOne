@@ -130,13 +130,22 @@
 - `system.hello` (сервер → клиент сразу после подключения): `{ "device": "Galaxy S24", "v": 1, "peer_id": "..." }`
 - `system.ping` ↔ `system.pong`: проверка живости канала (keepalive `30 с`).
 
+### Модуль 3 — Свой «AirDrop» и гостевой обмен (`share.*`, `/api/share/*`, `/share/{token}`)
+- `share.url` (S24 → ПК): `{ "item_id": "...", "url": "https://...", "title": "...", "action": "open" | "copy" }`.
+- `share.text` (S24 → ПК): `{ "item_id": "...", "text": "...", "title": "..." }`.
+- `share.file_ready` (S24 → ПК): `{ "file_id": "...", "name": "IMG.jpg", "mime": "image/jpeg", "size": 12345, "download_path": "/api/share/files/<file_id>", "converted_from_heic": true }`; ПК скачивает файл потоково по авторизованному `GET /api/share/files/{fileId}` (Bearer token).
+- `share.ack` (ПК → S24): `{ "file_id": "..." }` или `{ "item_id": "..." }` — подтверждает доставку/сохранение.
+- Публичный гостевой режим (без Bearer-токена, собственный 128-битный одноразовый токен с TTL и constant-time проверкой):
+  - `GET /share/{token}` — автономная HTML-страница скачивания и выгрузки файлов;
+  - `GET /share/{token}/files/{fileId}` — потоковое скачивание файлов текущей гостевой сессии;
+  - `POST /share/{token}/upload` (`X-File-Name` URL-encoded) — потоковая выгрузка файла с чужого ПК на S24.
+
 ### Модуль 4 — Общий буфер обмена (`clipboard.*`)
 - `clipboard.push` (S24 ↔ ПК): `{ "text": "...", "mime": "text/plain", "sensitive": false }` (лимит 256 КБ UTF-16 символов; на Android 16 при `sensitive: true` выставляется `ClipDescription.EXTRA_IS_SENSITIVE`).
 - `clipboard.ack` (ответ на `clipboard.push`): `{ "reply_to": "<envelope_id>", "applied": true }`.
 - `clipboard.request` (ПК → S24): запрос последнего известного текста буфера (S24 отвечает `clipboard.push` с полем `reply_to`).
 
 ### Зарезервированные префиксы для остальных модулей Этапа 4
-- `share.*` — Модуль 3 (ссылки, файлы);
 - `scan.*` — Модуль 5 (сканы документов);
 - `remote.*` — Модуль 6 (презентации, медиа, блокировка, «Найти телефон»);
 - `notify.*` / `dnd.*` — Модуль 7 (звонки, 2FA SMS, двусторонний DND);

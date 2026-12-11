@@ -70,6 +70,7 @@ import org.froonn.all_in_one.core.bridge.BridgeAccessPolicy
 import org.froonn.all_in_one.core.common.formatFingerprint
 import org.froonn.all_in_one.core.model.StatusTone
 import org.froonn.all_in_one.core.ui.components.AllInOneScaffold
+import org.froonn.all_in_one.core.ui.components.QrCodeCard
 import org.froonn.all_in_one.core.ui.components.SectionCard
 import org.froonn.all_in_one.core.ui.components.SectionDivider
 import org.froonn.all_in_one.core.ui.components.SectionHeader

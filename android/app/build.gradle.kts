@@ -61,6 +61,7 @@ dependencies {
     implementation(project(":feature:metro"))
     implementation(project(":feature:bridge"))
     implementation(project(":feature:clipboard"))
+    implementation(project(":feature:share"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

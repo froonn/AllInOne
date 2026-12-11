@@ -1,0 +1,64 @@
+<resources>
+    <string name="share_feature_title">Quick Share</string>
+    <string name="share_screen_title">Send &amp; guest drop</string>
+    <string name="share_target_label">Send via AllInOne</string>
+    <string name="share_target_title">Send with AllInOne</string>
+    <string name="share_close_cd">Close</string>
+
+    <string name="share_hub_guest_active">Guest link live</string>
+    <string name="share_hub_ready">Ready to send</string>
+    <string name="share_hub_idle">Share / QR</string>
+    <string name="share_hub_subtitle_idle">Files, links &amp; guest drop</string>
+
+    <string name="share_card_title">Send to my PC</string>
+    <string name="share_bridge_off">Bridge off</string>
+    <string name="share_no_pc">No PC connected</string>
+    <string name="share_pick_files_pc_btn">Choose photos or files for PC</string>
+    <string name="share_url_draft_hint">Link or text to open on PC…</string>
+    <string name="share_send_link_btn">Send</string>
+
+    <string name="share_payload_header">Ready to share</string>
+    <string name="share_empty_payload">Nothing selected to share</string>
+    <string name="share_send_my_pc_btn">Send to my PC</string>
+    <string name="share_guest_qr_btn">Temporary link + QR (guest PC)</string>
+    <string name="share_done_btn">Done</string>
+
+    <string name="share_section_guest">Guest PC (one-time QR)</string>
+    <string name="share_guest_description">Create a temporary HTTPS page with a one-time token so any laptop browser can download or upload files without installing software.</string>
+    <string name="share_guest_pick_files_btn">Share files via QR</string>
+    <string name="share_guest_receive_only_btn">Receive via QR</string>
+    <string name="share_guest_active_title">Temporary link active</string>
+    <string name="share_guest_counters">Downloads: %1$d · Uploads: %2$d</string>
+    <string name="share_copy_url_btn">Copy URL</string>
+    <string name="share_guest_close_btn">Revoke link</string>
+
+    <string name="share_section_settings">Transfer settings</string>
+    <string name="share_setting_heic_title">Convert HEIC to JPG</string>
+    <string name="share_setting_heic_subtitle">Convert Galaxy S24 HEIC photos to JPG before sending</string>
+    <string name="share_setting_link_action_title">When sending a link to PC</string>
+    <string name="share_link_action_open">Open in browser</string>
+    <string name="share_link_action_copy">Copy to clipboard</string>
+    <string name="share_setting_guest_upload_title">Allow guest uploads</string>
+    <string name="share_setting_guest_upload_subtitle">Let guest browser send files to Downloads/AllInOne</string>
+    <string name="share_setting_guest_ttl_title">Guest link lifetime</string>
+    <string name="share_ttl_minutes">%1$d min</string>
+
+    <string name="share_section_history">Recent transfers</string>
+    <string name="share_clear_history">Clear</string>
+    <string name="share_history_empty">Sent links, files, and guest uploads will appear here.</string>
+    <string name="share_status_sent">Sent</string>
+    <string name="share_status_delivered">Saved on PC</string>
+    <string name="share_status_guest">Guest QR</string>
+    <string name="share_status_received">Received</string>
+
+    <string name="share_msg_sent_pc">Sent %1$d item(s) to %2$d PC(s)</string>
+    <string name="share_msg_guest_started">One-time guest link created</string>
+    <string name="share_msg_url_copied">Guest URL copied</string>
+    <string name="share_msg_bridge_off">Start the Bridge server first</string>
+    <string name="share_msg_no_peers">No desktop companion connected</string>
+
+    <plurals name="share_files_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+</resources>

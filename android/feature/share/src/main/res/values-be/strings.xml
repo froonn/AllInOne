@@ -1,0 +1,66 @@
+<resources>
+    <string name="share_feature_title">Адпраўка</string>
+    <string name="share_screen_title">Адпраўка і гасцявы QR</string>
+    <string name="share_target_label">Адправіць праз AllInOne</string>
+    <string name="share_target_title">Адпраўка праз AllInOne</string>
+    <string name="share_close_cd">Закрыць</string>
+
+    <string name="share_hub_guest_active">Гасцявы QR актыўны</string>
+    <string name="share_hub_ready">Гатовы да адпраўкі</string>
+    <string name="share_hub_idle">Share / QR</string>
+    <string name="share_hub_subtitle_idle">Файлы, спасылкі і чужы ПК</string>
+
+    <string name="share_card_title">Адправіць на мой ПК</string>
+    <string name="share_bridge_off">Мост выкл</string>
+    <string name="share_no_pc">ПК не падключаны</string>
+    <string name="share_pick_files_pc_btn">Выбраць фота або файлы для ПК</string>
+    <string name="share_url_draft_hint">Спасылка або тэкст для адкрыцця на ПК…</string>
+    <string name="share_send_link_btn">Адправіць</string>
+
+    <string name="share_payload_header">Гатова да адпраўкі</string>
+    <string name="share_empty_payload">Няма даных для адпраўкі</string>
+    <string name="share_send_my_pc_btn">Адправіць на мой ПК</string>
+    <string name="share_guest_qr_btn">Часовая спасылка + QR (чужы ПК)</string>
+    <string name="share_done_btn">Гатова</string>
+
+    <string name="share_section_guest">Чужы ПК (аднаразовы QR)</string>
+    <string name="share_guest_description">Часовая HTTPS-старонка з аднаразовым токенам: любы браўзер зможа спампаваць файлы з S24 або загрузіць файлы на тэлефон без усталявання праграм.</string>
+    <string name="share_guest_pick_files_btn">Раздаць файлы па QR</string>
+    <string name="share_guest_receive_only_btn">Прыняць па QR</string>
+    <string name="share_guest_active_title">Часовая спасылка актыўная</string>
+    <string name="share_guest_counters">Спамповак: %1$d · Загрузак: %2$d</string>
+    <string name="share_copy_url_btn">Капіяваць URL</string>
+    <string name="share_guest_close_btn">Закрыць доступ</string>
+
+    <string name="share_section_settings">Налады адпраўкі</string>
+    <string name="share_setting_heic_title">Канвертаваць HEIC → JPG</string>
+    <string name="share_setting_heic_subtitle">Аўтаматычна пераўтвараць HEIC-фота з S24 у JPG перад адпраўкай</string>
+    <string name="share_setting_link_action_title">Пры адпраўцы спасылкі на ПК</string>
+    <string name="share_link_action_open">Адкрыць у браўзеры</string>
+    <string name="share_link_action_copy">Скапіяваць у буфер</string>
+    <string name="share_setting_guest_upload_title">Дазволіць загрузку з чужога ПК</string>
+    <string name="share_setting_guest_upload_subtitle">Прымаць файлы з браўзера ў Downloads/AllInOne</string>
+    <string name="share_setting_guest_ttl_title">Тэрмін дзеяння гасцявой спасылкі</string>
+    <string name="share_ttl_minutes">%1$d хв</string>
+
+    <string name="share_section_history">Гісторыя абмену</string>
+    <string name="share_clear_history">Ачысціць</string>
+    <string name="share_history_empty">Тут з\u2019явяцца адпраўленыя спасылкі, файлы і гасцявыя загрузкі.</string>
+    <string name="share_status_sent">Адпраўлена</string>
+    <string name="share_status_delivered">Захавана на ПК</string>
+    <string name="share_status_guest">Гасцявы QR</string>
+    <string name="share_status_received">Атрымана</string>
+
+    <string name="share_msg_sent_pc">Адпраўлена (%1$d) на ПК (%2$d)</string>
+    <string name="share_msg_guest_started">Часовая спасылка створана</string>
+    <string name="share_msg_url_copied">Спасылка скапіявана</string>
+    <string name="share_msg_bridge_off">Спачатку ўключыце сервер моста</string>
+    <string name="share_msg_no_peers">Няма падключаных ПК</string>
+
+    <plurals name="share_files_count">
+        <item quantity="one">%d файл</item>
+        <item quantity="few">%d файлы</item>
+        <item quantity="many">%d файлаў</item>
+        <item quantity="other">%d файлаў</item>
+    </plurals>
+</resources>

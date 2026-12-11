@@ -1,4 +1,4 @@
-package org.froonn.all_in_one.feature.bridge.ui
+package org.froonn.all_in_one.core.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background

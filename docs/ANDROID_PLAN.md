@@ -460,7 +460,7 @@ sequenceDiagram
 ### Этап 4 — Инкрементальное расширение (Модули 3–9) *(по одному модулю, каждый как независимый `:feature:*`)*
 После Этапов 0–3 инфраструктура полностью готова — новые модули добавляются изолированно по шаблону из раздела 3.5:
 1. - [x] **`:feature:clipboard` (Модуль 4)** — минимальный тест-драйв `BridgeWsHandler` (двусторонний буфер обмена поверх `WSS /ws`: `clipboard.push`/`ack`/`request`, anti-loop, флаг `sensitive`/2FA, история до 30 записей, quick action `SEND` с хаба).
-2. - [ ] **`:feature:share` (Модуль 3)** — `ShareActivity` (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`), конвертация `HEIC → JPG`, временная веб-страница загрузки через `BridgeRouteContributor`.
+2. - [x] **`:feature:share` (Модуль 3)** — `ShareActivity` (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`), конвертация `HEIC → JPG` через `ImageDecoder`, временная веб-страница загрузки/выгрузки `/share/{token}` через `BridgeRouteContributor` и `ShareWsHandler`.
 3. - [ ] **`:feature:notifications` (Модуль 7)** — `NotificationListenerService` + `TelephonyCallback` (входящие звонки, 2FA SMS, двусторонний DND с `source` + `ts` + дебаунс).
 4. - [ ] **`:feature:remote` (Модуль 6)** — пульт слайдов/медиа + `BridgeRouteContributor` для `/api/ring` («Найти телефон» поверх беззвучного режима).
 5. - [ ] **`:feature:status` (Модуль 8)** — приём телеметрии ноутбука по `/ws`, белый список команд `asusctl`/`supergfxctl`, статус VPS, Glance-виджет «Статус».

@@ -38,6 +38,7 @@ dependencies {
     api(libs.androidx.compose.material.icons.extended)
     api(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.zxing.core)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
