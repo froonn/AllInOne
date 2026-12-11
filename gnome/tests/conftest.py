@@ -72,6 +72,7 @@ class MockBridgeServer:
     battery_percent: int = 84
     is_charging: bool = False
     files: dict[str, bytes] = field(default_factory=dict)
+    share_files: dict[str, bytes] = field(default_factory=dict)
     recorded_requests: list[tuple[str, str, dict[str, str]]] = field(default_factory=list)
 
     _server: asyncio.AbstractServer | None = None
@@ -184,6 +185,19 @@ class MockBridgeServer:
                         "uptime_ms": 124500,
                     },
                 )
+            elif method == "GET" and path.startswith("/api/share/files/"):
+                file_id = path[len("/api/share/files/"):]
+                data = self.share_files.get(file_id)
+                if data is None:
+                    await self._send_json(writer, 404, {"error": "File not found"})
+                else:
+                    await self._send_raw(
+                        writer,
+                        200,
+                        "OK",
+                        {"Content-Type": "application/octet-stream"},
+                        data,
+                    )
             elif path == "/dav" or path.startswith("/dav/"):
                 await self._handle_dav(writer, method, path, headers, body)
             else:

@@ -6,9 +6,11 @@ import asyncio
 import hashlib
 import hmac
 import json
+import os
 import ssl
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from .models import (
@@ -56,10 +58,9 @@ def create_tofu_ssl_context() -> ssl.SSLContext:
     return ctx
 
 
-def verify_pinned_certificate(writer: asyncio.StreamWriter, expected_sha256: str) -> str:
-    """Verify the peer DER certificate SHA-256 immediately after handshake."""
+def verify_pinned_ssl_object(ssl_obj: Any, expected_sha256: str) -> str:
+    """Verify the peer DER certificate SHA-256 directly on an SSLObject."""
     expected = normalize_fingerprint(expected_sha256)
-    ssl_obj = writer.get_extra_info("ssl_object")
     if ssl_obj is None:
         raise CertificatePinningError(expected, None)
     der = ssl_obj.getpeercert(binary_form=True)
@@ -69,6 +70,11 @@ def verify_pinned_certificate(writer: asyncio.StreamWriter, expected_sha256: str
     if not hmac.compare_digest(actual, expected):
         raise CertificatePinningError(expected, actual)
     return actual
+
+
+def verify_pinned_certificate(writer: asyncio.StreamWriter, expected_sha256: str) -> str:
+    """Verify the peer DER certificate SHA-256 immediately after handshake."""
+    return verify_pinned_ssl_object(writer.get_extra_info("ssl_object"), expected_sha256)
 
 
 async def open_pinned_connection(
@@ -207,6 +213,109 @@ async def pinned_http_request(
             headers=resp_headers,
             body=resp_body,
         )
+    finally:
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except Exception:
+            pass
+
+
+async def pinned_download_to_file(
+    host: str,
+    port: int,
+    path: str,
+    dest_path: Path,
+    *,
+    token: str,
+    expected_sha256: str,
+    timeout: float = 60.0,
+    chunk_size: int = 65536,
+) -> int:
+    """Stream an authenticated HTTPS GET directly to disk without buffering in RAM."""
+    reader, writer = await open_pinned_connection(
+        host, port, expected_sha256, timeout=min(timeout, 10.0)
+    )
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = dest_path.with_name(f".{dest_path.name}.part")
+    written = 0
+    try:
+        host_header = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+        raw_req = (
+            f"GET {path} HTTP/1.1\r\n"
+            f"Host: {host_header}\r\n"
+            f"Authorization: Bearer {token}\r\n"
+            f"Connection: close\r\n"
+            f"User-Agent: AllInOne-GNOME/0.1\r\n"
+            f"\r\n"
+        ).encode("latin-1")
+        writer.write(raw_req)
+        await asyncio.wait_for(writer.drain(), timeout=timeout)
+
+        status_line = await asyncio.wait_for(reader.readline(), timeout=timeout)
+        if not status_line:
+            raise EOFError("Empty HTTP response while downloading file")
+        parts = status_line.decode("latin-1").strip().split(" ", 2)
+        status = int(parts[1])
+        reason = parts[2] if len(parts) > 2 else ""
+
+        resp_headers: dict[str, str] = {}
+        while True:
+            line = await asyncio.wait_for(reader.readline(), timeout=timeout)
+            if line in (b"", b"\r\n", b"\n"):
+                break
+            decoded = line.decode("latin-1").strip()
+            if ":" in decoded:
+                k, v = decoded.split(":", 1)
+                resp_headers[k.strip().lower()] = v.strip()
+
+        if status != 200:
+            raise BridgeHttpError(status, reason)
+
+        with open(tmp_path, "wb") as out:
+            if "chunked" in resp_headers.get("transfer-encoding", "").lower():
+                while True:
+                    size_line = await asyncio.wait_for(reader.readline(), timeout=timeout)
+                    if not size_line:
+                        raise EOFError("Unexpected EOF in chunked download")
+                    chunk_len = int(size_line.split(b";", 1)[0].strip(), 16)
+                    if chunk_len == 0:
+                        break
+                    rem = chunk_len
+                    while rem > 0:
+                        data = await asyncio.wait_for(
+                            reader.read(min(chunk_size, rem)), timeout=timeout
+                        )
+                        if not data:
+                            raise EOFError("Unexpected EOF inside download chunk")
+                        out.write(data)
+                        written += len(data)
+                        rem -= len(data)
+                    await asyncio.wait_for(reader.readexactly(2), timeout=timeout)
+            elif "content-length" in resp_headers:
+                rem = int(resp_headers["content-length"])
+                while rem > 0:
+                    data = await asyncio.wait_for(
+                        reader.read(min(chunk_size, rem)), timeout=timeout
+                    )
+                    if not data:
+                        raise EOFError("Unexpected EOF during download")
+                    out.write(data)
+                    written += len(data)
+                    rem -= len(data)
+            else:
+                while True:
+                    data = await asyncio.wait_for(reader.read(chunk_size), timeout=timeout)
+                    if not data:
+                        break
+                    out.write(data)
+                    written += len(data)
+
+        os.replace(tmp_path, dest_path)
+        return written
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
     finally:
         writer.close()
         try:

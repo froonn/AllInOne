@@ -85,6 +85,10 @@ def _render_status(data: dict[str, Any]) -> str:
     else:
         lines.append("WebDAV Proxy: stopped (start `allinone-daemon` or systemd user service)")
 
+    if data.get("daemon_running"):
+        ws_label = "connected" if data.get("ws_connected") else "reconnecting"
+        lines.append(f"WebSocket:    {ws_label}")
+
     if data.get("gvfs_mounted"):
         lines.append(f"GVfs Mount:   {data.get('gvfs_path')}")
     else:
@@ -377,6 +381,90 @@ def poke_cmd() -> None:
             click.echo("No route currently reachable.")
 
     asyncio.run(_poke())
+
+
+@main.command("clip", help="Push/pull shared clipboard text with Galaxy S24 over WSS.")
+@click.argument("text", required=False, default=None)
+@click.option("--pull", is_flag=True, default=False, help="Request latest clipboard from S24.")
+@click.option("--history", is_flag=True, default=False, help="Show recent synced clipboard items.")
+@click.option(
+    "--sensitive",
+    is_flag=True,
+    default=False,
+    help="Mark payload as sensitive (Android 16 EXTRA_IS_SENSITIVE).",
+)
+def clip_cmd(text: str | None, pull: bool, history: bool, sensitive: bool) -> None:
+    async def _run() -> None:
+        ipc = DaemonIpcClient()
+        if not await ipc.is_running():
+            raise click.ClickException(
+                "allinone-daemon is not running. Start it with `systemctl --user start allinone-daemon.service`."
+            )
+
+        if history:
+            res = await ipc.call("clip_history", timeout=3.0)
+            items = res.get("items") or []
+            if not items:
+                click.echo("Clipboard sync history is empty.")
+                return
+            for item in items:
+                arrow = "<-" if item["direction"] == "incoming" else "->"
+                preview = "••••••" if item.get("sensitive") else item["text"].replace("\n", " ")[:80]
+                click.echo(f"[{arrow}] {preview}")
+            return
+
+        if pull:
+            res = await ipc.call("clip_pull", timeout=3.0)
+            if not res.get("requested"):
+                raise click.ClickException("WSS /ws is not currently connected to S24.")
+            click.echo("Requested latest clipboard from Galaxy S24.")
+            return
+
+        payload_text = text
+        if payload_text is None:
+            if not sys.stdin.isatty():
+                payload_text = sys.stdin.read()
+            else:
+                from .clipboard import WaylandClipboardAdapter
+
+                payload_text = await WaylandClipboardAdapter().read_text()
+
+        if not payload_text:
+            raise click.ClickException("No text provided and Wayland clipboard is empty.")
+
+        res = await ipc.call(
+            "clip_push",
+            {"text": payload_text, "sensitive": sensitive},
+            timeout=3.0,
+        )
+        if not res.get("sent"):
+            raise click.ClickException("WSS /ws is not currently connected to S24.")
+        click.echo(f"Sent {len(payload_text)} chars to Galaxy S24 clipboard.")
+
+    asyncio.run(_run())
+
+
+@main.command("shares", help="Show recent links, text, and files received from Galaxy S24.")
+@click.option("--json", "as_json", is_flag=True, default=False, help="Output JSON.")
+def shares_cmd(as_json: bool) -> None:
+    async def _run() -> dict[str, Any]:
+        ipc = DaemonIpcClient()
+        if not await ipc.is_running():
+            raise click.ClickException("allinone-daemon is not running.")
+        return await ipc.call("share_history", timeout=3.0)
+
+    data = asyncio.run(_run())
+    if as_json:
+        click.echo(json.dumps(data, indent=2))
+        return
+    click.echo(f"Downloads directory: {data.get('downloads_dir')}")
+    items = data.get("items") or []
+    if not items:
+        click.echo("No shared items received yet.")
+        return
+    for item in items:
+        loc = f" -> {item['local_path']}" if item.get("local_path") else ""
+        click.echo(f"[{item['kind'].upper():<4}] {item['title']} ({item['detail']}){loc}")
 
 
 @main.command("daemon", help="Run `allinone-daemon` in the foreground.")

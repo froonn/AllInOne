@@ -1,4 +1,4 @@
-"""Background user daemon (`allinone-daemon`) managing routes, WebDAV proxy, and IPC."""
+"""Background user daemon (`allinone-daemon`) managing routes, WebDAV proxy, WSS, and IPC."""
 
 from __future__ import annotations
 
@@ -9,14 +9,18 @@ import signal
 from pathlib import Path
 from typing import Any
 
+from .clipboard import ClipboardSyncService, SystemClipboardAdapter
+from .desktop_notify import DesktopNotifier, GnomeDesktopNotifier
 from .discovery import LinuxRouteDiscoverer, RouteDiscoverer
 from .ipc import DaemonIpcServer, default_socket_path
 from .models import DEFAULT_PROXY_HOST, DEFAULT_PROXY_PORT, PairedDevice
 from .mount import build_dav_uri, find_gvfs_mount_path
 from .router import RouteManager
+from .share import ShareReceiverService, UrlOpenerFn, default_downloads_dir
 from .storage import DeviceRepository
 from .tls_client import BridgeApiClient
 from .webdav_proxy import WebDavLoopbackProxy
+from .ws_client import BridgeWsClient
 
 LOGGER = logging.getLogger(__name__)
 
@@ -29,17 +33,30 @@ class AllInOneDaemon:
         *,
         repository: DeviceRepository | None = None,
         discoverer: RouteDiscoverer | None = None,
+        clipboard_adapter: SystemClipboardAdapter | None = None,
+        notifier: DesktopNotifier | None = None,
+        url_opener: UrlOpenerFn | None = None,
+        downloads_dir: Path | None = None,
         socket_path: Path | None = None,
         refresh_interval_sec: float = 15.0,
+        enable_ws: bool = True,
     ) -> None:
         self._repository = repository or DeviceRepository()
         self._discoverer = discoverer or LinuxRouteDiscoverer()
+        self._clipboard_adapter = clipboard_adapter
+        self._notifier = notifier or GnomeDesktopNotifier()
+        self._url_opener = url_opener
+        self._downloads_dir = downloads_dir or default_downloads_dir()
         self._socket_path = socket_path or default_socket_path()
         self._refresh_interval = refresh_interval_sec
+        self._enable_ws = enable_ws
 
         self._device: PairedDevice | None = None
         self._route_manager: RouteManager | None = None
         self._proxy: WebDavLoopbackProxy | None = None
+        self._ws_client: BridgeWsClient | None = None
+        self._clipboard_service: ClipboardSyncService | None = None
+        self._share_service: ShareReceiverService | None = None
         self._ipc = DaemonIpcServer(self._handle_rpc, socket_path=self._socket_path)
 
         self._wake_event = asyncio.Event()
@@ -53,6 +70,18 @@ class AllInOneDaemon:
     @property
     def route_manager(self) -> RouteManager | None:
         return self._route_manager
+
+    @property
+    def ws_client(self) -> BridgeWsClient | None:
+        return self._ws_client
+
+    @property
+    def clipboard_service(self) -> ClipboardSyncService | None:
+        return self._clipboard_service
+
+    @property
+    def share_service(self) -> ShareReceiverService | None:
+        return self._share_service
 
     async def start(self) -> None:
         await self._ipc.start()
@@ -69,7 +98,7 @@ class AllInOneDaemon:
             except asyncio.CancelledError:
                 pass
             self._monitor_task = None
-        await self._stop_proxy()
+        await self._stop_device_services()
         await self._ipc.stop()
 
     async def run_forever(self) -> None:
@@ -90,23 +119,37 @@ class AllInOneDaemon:
         finally:
             await self.stop()
 
-    async def _stop_proxy(self) -> None:
+    async def _stop_device_services(self) -> None:
+        if self._clipboard_service is not None:
+            await self._clipboard_service.stop_watcher()
+            self._clipboard_service = None
+        if self._ws_client is not None:
+            await self._ws_client.stop()
+            self._ws_client = None
+        self._share_service = None
         if self._proxy is not None:
             await self._proxy.stop()
             self._proxy = None
 
     async def _reload_device_state(self) -> None:
-        await self._stop_proxy()
+        await self._stop_device_services()
         self._device = self._repository.load_device()
         if self._device is None:
             self._route_manager = None
             LOGGER.info("No paired device configured yet; waiting for `allinone pair`")
             return
 
+        ws_holder: list[BridgeWsClient] = []
+
+        def _on_route_changed(new_route):
+            if ws_holder:
+                ws_holder[0].notify_route_changed(new_route)
+
         self._route_manager = RouteManager(
             self._device,
             repository=self._repository,
             discoverer=self._discoverer,
+            on_route_changed=_on_route_changed,
         )
         cfg = self._device.config
         self._proxy = WebDavLoopbackProxy(
@@ -115,6 +158,27 @@ class AllInOneDaemon:
             port=cfg.proxy_port,
         )
         await self._proxy.start()
+
+        self._clipboard_service = ClipboardSyncService(
+            clipboard=self._clipboard_adapter,
+        )
+        self._share_service = ShareReceiverService(
+            self._route_manager,
+            self._clipboard_service,
+            downloads_dir=self._downloads_dir,
+            notifier=self._notifier,
+            url_opener=self._url_opener,
+        )
+
+        if self._enable_ws:
+            self._ws_client = BridgeWsClient(
+                self._route_manager,
+                handlers=[self._clipboard_service, self._share_service],
+            )
+            ws_holder.append(self._ws_client)
+            await self._ws_client.start()
+            await self._clipboard_service.start_watcher(self._ws_client.send)
+
         # Trigger initial route selection asynchronously.
         self._wake_event.set()
 
@@ -170,6 +234,43 @@ class AllInOneDaemon:
         if method == "status":
             return await self._build_status_response(refresh=bool(params.get("refresh")))
 
+        if method == "clip_push":
+            if self._clipboard_service is None or self._ws_client is None:
+                raise RuntimeError("Bridge WebSocket is not active")
+            text = str(params.get("text") or "")
+            sensitive = bool(params.get("sensitive", False))
+            sent = await self._clipboard_service.push_text(
+                text, self._ws_client.send, sensitive=sensitive
+            )
+            return {"sent": sent}
+
+        if method == "clip_pull":
+            if self._clipboard_service is None or self._ws_client is None:
+                raise RuntimeError("Bridge WebSocket is not active")
+            sent = await self._clipboard_service.request_remote_clipboard(
+                self._ws_client.send
+            )
+            return {"requested": sent}
+
+        if method == "clip_history":
+            items = (
+                [item.to_dict() for item in self._clipboard_service.history]
+                if self._clipboard_service is not None
+                else []
+            )
+            return {"items": items}
+
+        if method == "share_history":
+            items = (
+                [item.to_dict() for item in self._share_service.history]
+                if self._share_service is not None
+                else []
+            )
+            return {
+                "downloads_dir": str(self._downloads_dir),
+                "items": items,
+            }
+
         raise ValueError(f"Unknown RPC method: {method}")
 
     async def _build_status_response(self, *, refresh: bool = False) -> dict[str, Any]:
@@ -179,6 +280,7 @@ class AllInOneDaemon:
                 "pid": os.getpid(),
                 "paired": False,
                 "proxy_running": False,
+                "ws_connected": False,
             }
 
         route = self._route_manager.active_route
@@ -209,6 +311,8 @@ class AllInOneDaemon:
             "proxy_host": proxy_host,
             "proxy_port": proxy_port,
             "dav_uri": build_dav_uri(proxy_host, proxy_port),
+            "ws_connected": bool(self._ws_client and self._ws_client.is_connected),
+            "downloads_dir": str(self._downloads_dir),
             "gvfs_mounted": gvfs_path is not None,
             "gvfs_path": str(gvfs_path) if gvfs_path else None,
             "route": route.to_dict() if route else None,
