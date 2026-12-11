@@ -419,18 +419,26 @@ def test_asus_parsers_sysfs_readers_and_power_command_whitelist(tmp_path: Path) 
         assert sent[-1][1]["battery_percent"] == 76
         assert sent[-1][1]["power_profile"] == "Balanced"
 
-        # Valid power.command -> applies, acks, and pushes updated telemetry!
+        # Valid power.command -> applies, pushes telemetry BEFORE ack!
         cmd = WsEnvelope.create(
-            "power.command", {"kind": "profile", "value": "Performance"}, source="s24"
+            "power.command",
+            {"kind": "profile", "value": "Performance", "cmd_id": "c-1"},
+            source="s24",
         )
         await svc.on_message(cmd, _send)
         assert backend.profile == "Performance"
-        assert sent[-2] == (
+        assert sent[-2][0] == "status.telemetry"
+        assert sent[-2][1]["power_profile"] == "Performance"
+        assert sent[-1] == (
             "power.ack",
-            {"reply_to": cmd.id, "applied": True, "kind": "profile", "value": "Performance"},
+            {
+                "reply_to": cmd.id,
+                "cmd_id": "c-1",
+                "applied": True,
+                "kind": "profile",
+                "value": "Performance",
+            },
         )
-        assert sent[-1][0] == "status.telemetry"
-        assert sent[-1][1]["power_profile"] == "Performance"
 
         # System power mode (GNOME Power Mode) command
         sys_cmd = WsEnvelope.create(
@@ -440,7 +448,8 @@ def test_asus_parsers_sysfs_readers_and_power_command_whitelist(tmp_path: Path) 
         )
         await svc.on_message(sys_cmd, _send)
         assert backend.system_power_mode == "power-saver"
-        assert sent[-1][1]["system_power_mode"] == "power-saver"
+        assert sent[-2][0] == "status.telemetry"
+        assert sent[-2][1]["system_power_mode"] == "power-saver"
 
         # Charge limit command
         cmd2 = WsEnvelope.create(
@@ -448,7 +457,8 @@ def test_asus_parsers_sysfs_readers_and_power_command_whitelist(tmp_path: Path) 
         )
         await svc.on_message(cmd2, _send)
         assert backend.charge_limit == 60
-        assert sent[-1][1]["charge_limit_percent"] == 60
+        assert sent[-2][0] == "status.telemetry"
+        assert sent[-2][1]["charge_limit_percent"] == 60
 
         # Non-whitelisted charge limit (e.g., 15) rejected
         bad = WsEnvelope.create(
@@ -520,8 +530,9 @@ def test_power_modes_sync_and_separate_convergence() -> None:
         )
         assert backend.profile == "Quiet"
         assert backend.system_power_mode == "power-saver"
-        assert sent[-1][1]["power_profile"] == "Quiet"
-        assert sent[-1][1]["system_power_mode"] == "power-saver"
+        assert sent[-2][0] == "status.telemetry"
+        assert sent[-2][1]["power_profile"] == "Quiet"
+        assert sent[-2][1]["system_power_mode"] == "power-saver"
 
         # 2. sync_modes=False: switch GNOME to performance while preserving asusctl=Quiet
         await svc.on_message(
@@ -560,5 +571,71 @@ def test_power_modes_sync_and_separate_convergence() -> None:
         )
         assert backend.profile == "Balanced"
         assert backend.system_power_mode == "balanced"
+
+    asyncio.run(_run())
+
+
+def test_rapid_power_commands_coalesce_superseded_taps() -> None:
+    """Rapid taps skip intermediate queued commands and never broadcast stale telemetry."""
+
+    class SlowTelemetryBackend(FakeTelemetryBackend):
+        def __init__(self) -> None:
+            super().__init__()
+            self.applied_profiles: list[str] = []
+
+        async def set_profile(self, profile: str) -> bool:
+            await asyncio.sleep(0.05)
+            self.profile = profile
+            self.applied_profiles.append(profile)
+            return True
+
+        async def set_system_power_mode(self, mode: str) -> bool:
+            await asyncio.sleep(0.02)
+            self.system_power_mode = mode
+            return True
+
+    async def _run() -> None:
+        backend = SlowTelemetryBackend()
+        svc = StatusPowerService(
+            backend=backend,
+            mode_settle_sec=0.0,
+            background_commands=True,
+        )
+        sent: list[tuple[str, dict[str, Any]]] = []
+
+        async def _send(t: str, p: dict[str, Any]) -> bool:
+            sent.append((t, p))
+            return True
+
+        # Rapidly fire Quiet -> Balanced -> Performance -> Quiet while cmd-1 is running
+        for cid, prof in [
+            ("c-1", "Quiet"),
+            ("c-2", "Balanced"),
+            ("c-3", "Performance"),
+            ("c-4", "Quiet"),
+        ]:
+            await svc.on_message(
+                WsEnvelope.create(
+                    "power.command",
+                    {"kind": "profile", "value": prof, "sync_modes": True, "cmd_id": cid},
+                    source="s24",
+                ),
+                _send,
+            )
+            await asyncio.sleep(0.005)
+
+        # Wait for background tasks to finish
+        while svc._bg_tasks:
+            await asyncio.sleep(0.02)
+
+        # Intermediate Balanced and Performance were skipped; only final telemetry pushed
+        assert "Balanced" not in backend.applied_profiles
+        assert "Performance" not in backend.applied_profiles
+        telemetry_events = [p for t, p in sent if t == "status.telemetry"]
+        assert len(telemetry_events) == 1
+        assert telemetry_events[0]["power_profile"] == "Quiet"
+        assert telemetry_events[0]["system_power_mode"] == "power-saver"
+        ack_ids = [p.get("cmd_id") for t, p in sent if t == "power.ack"]
+        assert ack_ids[-1] == "c-4"
 
     asyncio.run(_run())

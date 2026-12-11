@@ -421,14 +421,23 @@ class StatusPowerService:
         *,
         interval_sec: float = 30.0,
         mode_settle_sec: float = 0.25,
+        background_commands: bool = False,
     ) -> None:
         self._backend = backend or LinuxAsusTelemetryBackend()
         self._interval = interval_sec
         self._mode_settle_sec = max(0.0, mode_settle_sec)
+        self._background_commands = background_commands
         self._last_snapshot: LaptopTelemetrySnapshot | None = None
         self._task: asyncio.Task[None] | None = None
         self._stop_event = asyncio.Event()
         self._cmd_lock = asyncio.Lock()
+        self._bg_tasks: set[asyncio.Task[None]] = set()
+        self._latest_seq: dict[str, int] = {
+            "profile": 0,
+            "system_power_mode": 0,
+            "charge_limit": 0,
+            "gpu_mode": 0,
+        }
 
     @property
     def handled_prefixes(self) -> tuple[str, ...]:
@@ -456,7 +465,8 @@ class StatusPowerService:
         async def _loop() -> None:
             while not self._stop_event.is_set():
                 try:
-                    await self.push_telemetry(send)
+                    if not self._cmd_lock.locked():
+                        await self.push_telemetry(send)
                 except Exception as exc:
                     LOGGER.debug("Periodic telemetry push failed: %s", exc)
                 try:
@@ -475,6 +485,9 @@ class StatusPowerService:
             except asyncio.CancelledError:
                 pass
             self._task = None
+        for bg in list(self._bg_tasks):
+            bg.cancel()
+        self._bg_tasks.clear()
 
     async def on_message(
         self,
@@ -486,7 +499,19 @@ class StatusPowerService:
             return
 
         if envelope.type == TYPE_POWER_COMMAND:
-            await self._handle_power_command(envelope, send)
+            kind, value, sync_modes, cmd_id, tracked_axes = self._register_power_command(envelope)
+            if self._background_commands:
+                task = asyncio.create_task(
+                    self._execute_power_command(
+                        envelope.id, kind, value, sync_modes, cmd_id, tracked_axes, send
+                    )
+                )
+                self._bg_tasks.add(task)
+                task.add_done_callback(self._bg_tasks.discard)
+            else:
+                await self._execute_power_command(
+                    envelope.id, kind, value, sync_modes, cmd_id, tracked_axes, send
+                )
 
     async def _settle(self) -> None:
         if self._mode_settle_sec > 0:
@@ -548,16 +573,59 @@ class StatusPowerService:
 
         return applied_any
 
-    async def _handle_power_command(
+    def _register_power_command(
         self,
         envelope: WsEnvelope,
+    ) -> tuple[str, Any, bool | None, str | None, dict[str, int]]:
+        kind = str(envelope.payload.get("kind") or "").strip().lower()
+        value = envelope.payload.get("value")
+        raw_sync = envelope.payload.get("sync_modes")
+        sync_modes: bool | None = raw_sync if isinstance(raw_sync, bool) else None
+        raw_cmd_id = envelope.payload.get("cmd_id")
+        cmd_id: str | None = (
+            raw_cmd_id.strip() if isinstance(raw_cmd_id, str) and raw_cmd_id.strip() else None
+        )
+
+        # Record latest sequence BEFORE waiting on _cmd_lock so obsolete rapid taps are skipped
+        tracked_axes: dict[str, int] = {}
+        if kind == "profile":
+            self._latest_seq["profile"] += 1
+            tracked_axes["profile"] = self._latest_seq["profile"]
+            if sync_modes is True:
+                self._latest_seq["system_power_mode"] += 1
+                tracked_axes["system_power_mode"] = self._latest_seq["system_power_mode"]
+        elif kind == "system_power_mode":
+            self._latest_seq["system_power_mode"] += 1
+            tracked_axes["system_power_mode"] = self._latest_seq["system_power_mode"]
+            if sync_modes is True:
+                self._latest_seq["profile"] += 1
+                tracked_axes["profile"] = self._latest_seq["profile"]
+        elif kind in ("charge_limit", "gpu_mode"):
+            self._latest_seq[kind] += 1
+            tracked_axes[kind] = self._latest_seq[kind]
+
+        return kind, value, sync_modes, cmd_id, tracked_axes
+
+    async def _execute_power_command(
+        self,
+        envelope_id: str,
+        kind: str,
+        value: Any,
+        sync_modes: bool | None,
+        cmd_id: str | None,
+        tracked_axes: dict[str, int],
         send: SendEnvelopeFn,
     ) -> None:
         async with self._cmd_lock:
-            kind = str(envelope.payload.get("kind") or "").strip().lower()
-            value = envelope.payload.get("value")
-            raw_sync = envelope.payload.get("sync_modes")
-            sync_modes: bool | None = raw_sync if isinstance(raw_sync, bool) else None
+            if any(self._latest_seq[axis] > seq for axis, seq in tracked_axes.items()):
+                LOGGER.debug(
+                    "Skipping superseded power.command kind=%r value=%r cmd_id=%r",
+                    kind,
+                    value,
+                    cmd_id,
+                )
+                return
+
             applied = False
 
             if kind == "profile" and isinstance(value, str) and value in ALLOWED_PROFILES:
@@ -605,14 +673,19 @@ class StatusPowerService:
             else:
                 LOGGER.warning("Rejected non-whitelisted power.command: kind=%r value=%r", kind, value)
 
-            await send(
-                TYPE_POWER_ACK,
-                {
-                    "reply_to": envelope.id,
-                    "applied": applied,
-                    "kind": kind,
-                    "value": value,
-                },
+            # If a newer command arrived while this one was executing, skip pushing stale telemetry
+            superseded_after = any(
+                self._latest_seq[axis] > seq for axis, seq in tracked_axes.items()
             )
-            if applied:
+            if applied and not superseded_after:
                 await self.push_telemetry(send)
+
+            ack_payload: dict[str, Any] = {
+                "reply_to": envelope_id,
+                "applied": applied,
+                "kind": kind,
+                "value": value,
+            }
+            if cmd_id is not None:
+                ack_payload["cmd_id"] = cmd_id
+            await send(TYPE_POWER_ACK, ack_payload)

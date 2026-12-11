@@ -26,7 +26,7 @@ class StatusCommandDispatcher(
         return true
     }
 
-    suspend fun setPowerProfile(profile: LaptopPowerProfile): Boolean {
+    suspend fun setPowerProfile(profile: LaptopPowerProfile, cmdId: String? = null): Boolean {
         if (!isLaptopOnline()) return false
         val syncModes = repository.state.first().settings.syncPowerModes
         messenger.broadcast(
@@ -35,12 +35,13 @@ class StatusCommandDispatcher(
                 put("kind", "profile")
                 put("value", profile.wireValue)
                 put("sync_modes", syncModes)
+                if (!cmdId.isNullOrBlank()) put("cmd_id", cmdId)
             },
         )
         return true
     }
 
-    suspend fun setSystemPowerMode(mode: LaptopSystemPowerMode): Boolean {
+    suspend fun setSystemPowerMode(mode: LaptopSystemPowerMode, cmdId: String? = null): Boolean {
         if (!isLaptopOnline()) return false
         val syncModes = repository.state.first().settings.syncPowerModes
         messenger.broadcast(
@@ -49,12 +50,13 @@ class StatusCommandDispatcher(
                 put("kind", "system_power_mode")
                 put("value", mode.wireValue)
                 put("sync_modes", syncModes)
+                if (!cmdId.isNullOrBlank()) put("cmd_id", cmdId)
             },
         )
         return true
     }
 
-    suspend fun setChargeLimit(limitPercent: Int): Boolean {
+    suspend fun setChargeLimit(limitPercent: Int, cmdId: String? = null): Boolean {
         if (limitPercent !in ALLOWED_CHARGE_LIMITS) return false
         if (!isLaptopOnline()) return false
         messenger.broadcast(
@@ -62,18 +64,20 @@ class StatusCommandDispatcher(
             payload = buildJsonObject {
                 put("kind", "charge_limit")
                 put("value", limitPercent)
+                if (!cmdId.isNullOrBlank()) put("cmd_id", cmdId)
             },
         )
         return true
     }
 
-    suspend fun setGpuMode(mode: LaptopGpuMode): Boolean {
+    suspend fun setGpuMode(mode: LaptopGpuMode, cmdId: String? = null): Boolean {
         if (!isLaptopOnline()) return false
         messenger.broadcast(
             type = StatusWsHandler.TYPE_POWER_COMMAND,
             payload = buildJsonObject {
                 put("kind", "gpu_mode")
                 put("value", mode.wireValue)
+                if (!cmdId.isNullOrBlank()) put("cmd_id", cmdId)
             },
         )
         return true

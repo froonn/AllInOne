@@ -256,6 +256,7 @@ class AllInOneDaemon:
         self._status_power_service = StatusPowerService(
             backend=self._telemetry_backend,
             interval_sec=self._telemetry_interval,
+            background_commands=True,
         )
 
         if self._enable_ws:

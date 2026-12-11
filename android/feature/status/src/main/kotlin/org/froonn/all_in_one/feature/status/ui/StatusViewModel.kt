@@ -2,6 +2,7 @@ package org.froonn.all_in_one.feature.status.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -10,9 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -54,12 +53,12 @@ class StatusViewModel(
     private val dispatcher: StatusCommandDispatcher,
     private val powerAcks: Flow<PowerCommandAck> = emptyFlow(),
     private val ackTimeoutMillis: Long = DEFAULT_ACK_TIMEOUT_MS,
+    private val commandDebounceMillis: Long = DEFAULT_COMMAND_DEBOUNCE_MS,
 ) : ViewModel() {
 
     private data class PendingOverride<T>(
         val value: T,
-        val token: Long,
-        val acked: Boolean = false,
+        val cmdId: String,
     )
 
     private data class Overlay(
@@ -75,8 +74,9 @@ class StatusViewModel(
     private val effectsChannel = Channel<StatusEffect>(Channel.BUFFERED)
     val effects: Flow<StatusEffect> = effectsChannel.receiveAsFlow()
 
-    private var nextToken = 0L
-    private val pendingTimeouts = mutableMapOf<Long, Job>()
+    private val instanceTag = UUID.randomUUID().toString().take(8)
+    private var nextSeq = 0L
+    private val pendingJobs = mutableMapOf<String, Job>()
 
     val uiState: StateFlow<StatusUiState> = combine(
         messenger.connectionState,
@@ -109,27 +109,6 @@ class StatusViewModel(
         viewModelScope.launch {
             powerAcks.collect(::onPowerAck)
         }
-        viewModelScope.launch {
-            var initialized = false
-            repository.state
-                .map { it.cachedLaptop?.updatedAtMillis }
-                .distinctUntilChanged()
-                .collect {
-                    if (!initialized) {
-                        initialized = true
-                        return@collect
-                    }
-                    // Clear acked optimistic overrides once fresh laptop telemetry arrives
-                    overlayFlow.update { ov ->
-                        ov.copy(
-                            pendingProfile = ov.pendingProfile?.takeUnless { it.acked },
-                            pendingSystemMode = ov.pendingSystemMode?.takeUnless { it.acked },
-                            pendingChargeLimit = ov.pendingChargeLimit?.takeUnless { it.acked },
-                            pendingGpuMode = ov.pendingGpuMode?.takeUnless { it.acked },
-                        )
-                    }
-                }
-        }
     }
 
     fun refreshAll() {
@@ -155,95 +134,75 @@ class StatusViewModel(
     }
 
     fun setPowerProfile(profile: LaptopPowerProfile) {
+        if (!uiState.value.isLaptopOnline) {
+            effectsChannel.trySend(StatusEffect.LaptopOffline)
+            return
+        }
         val syncModes = uiState.value.settings.syncPowerModes
-        val token = ++nextToken
-        val previousTokens = mutableSetOf<Long>()
+        val cmdId = nextCommandId()
+        val superseded = mutableSetOf<String>()
         overlayFlow.update { ov ->
-            ov.pendingProfile?.token?.let(previousTokens::add)
-            if (syncModes) ov.pendingSystemMode?.token?.let(previousTokens::add)
+            ov.pendingProfile?.cmdId?.let(superseded::add)
+            if (syncModes) ov.pendingSystemMode?.cmdId?.let(superseded::add)
             ov.copy(
-                pendingProfile = PendingOverride(profile, token),
+                pendingProfile = PendingOverride(profile, cmdId),
                 pendingSystemMode = if (syncModes) {
-                    PendingOverride(profile.toSystemPowerMode(), token)
+                    PendingOverride(profile.toSystemPowerMode(), cmdId)
                 } else {
                     ov.pendingSystemMode
                 },
             )
         }
-        previousTokens.forEach(::cancelTimeout)
-
-        viewModelScope.launch {
-            val sent = dispatcher.setPowerProfile(profile)
-            if (!sent) {
-                rollbackToken(token)
-                effectsChannel.trySend(StatusEffect.LaptopOffline)
-            } else {
-                scheduleTimeout(token)
-            }
-        }
+        superseded.forEach(::cancelCommandJob)
+        launchDebouncedCommand(cmdId) { dispatcher.setPowerProfile(profile, cmdId) }
     }
 
     fun setSystemPowerMode(mode: LaptopSystemPowerMode) {
+        if (!uiState.value.isLaptopOnline) {
+            effectsChannel.trySend(StatusEffect.LaptopOffline)
+            return
+        }
         val syncModes = uiState.value.settings.syncPowerModes
-        val token = ++nextToken
-        val previousTokens = mutableSetOf<Long>()
+        val cmdId = nextCommandId()
+        val superseded = mutableSetOf<String>()
         overlayFlow.update { ov ->
-            ov.pendingSystemMode?.token?.let(previousTokens::add)
-            if (syncModes) ov.pendingProfile?.token?.let(previousTokens::add)
+            ov.pendingSystemMode?.cmdId?.let(superseded::add)
+            if (syncModes) ov.pendingProfile?.cmdId?.let(superseded::add)
             ov.copy(
-                pendingSystemMode = PendingOverride(mode, token),
+                pendingSystemMode = PendingOverride(mode, cmdId),
                 pendingProfile = if (syncModes) {
-                    PendingOverride(mode.toPowerProfile(), token)
+                    PendingOverride(mode.toPowerProfile(), cmdId)
                 } else {
                     ov.pendingProfile
                 },
             )
         }
-        previousTokens.forEach(::cancelTimeout)
-
-        viewModelScope.launch {
-            val sent = dispatcher.setSystemPowerMode(mode)
-            if (!sent) {
-                rollbackToken(token)
-                effectsChannel.trySend(StatusEffect.LaptopOffline)
-            } else {
-                scheduleTimeout(token)
-            }
-        }
+        superseded.forEach(::cancelCommandJob)
+        launchDebouncedCommand(cmdId) { dispatcher.setSystemPowerMode(mode, cmdId) }
     }
 
     fun setChargeLimit(limitPercent: Int) {
-        val token = ++nextToken
-        val previousToken = overlayFlow.value.pendingChargeLimit?.token
-        overlayFlow.update { it.copy(pendingChargeLimit = PendingOverride(limitPercent, token)) }
-        if (previousToken != null) cancelTimeout(previousToken)
-
-        viewModelScope.launch {
-            val sent = dispatcher.setChargeLimit(limitPercent)
-            if (!sent) {
-                rollbackToken(token)
-                effectsChannel.trySend(StatusEffect.LaptopOffline)
-            } else {
-                scheduleTimeout(token)
-            }
+        if (!uiState.value.isLaptopOnline) {
+            effectsChannel.trySend(StatusEffect.LaptopOffline)
+            return
         }
+        val cmdId = nextCommandId()
+        val prev = overlayFlow.value.pendingChargeLimit?.cmdId
+        overlayFlow.update { it.copy(pendingChargeLimit = PendingOverride(limitPercent, cmdId)) }
+        if (prev != null) cancelCommandJob(prev)
+        launchDebouncedCommand(cmdId) { dispatcher.setChargeLimit(limitPercent, cmdId) }
     }
 
     fun setGpuMode(mode: LaptopGpuMode) {
-        val token = ++nextToken
-        val previousToken = overlayFlow.value.pendingGpuMode?.token
-        overlayFlow.update { it.copy(pendingGpuMode = PendingOverride(mode, token)) }
-        if (previousToken != null) cancelTimeout(previousToken)
-
-        viewModelScope.launch {
-            val sent = dispatcher.setGpuMode(mode)
-            if (!sent) {
-                rollbackToken(token)
-                effectsChannel.trySend(StatusEffect.LaptopOffline)
-            } else {
-                scheduleTimeout(token)
-            }
+        if (!uiState.value.isLaptopOnline) {
+            effectsChannel.trySend(StatusEffect.LaptopOffline)
+            return
         }
+        val cmdId = nextCommandId()
+        val prev = overlayFlow.value.pendingGpuMode?.cmdId
+        overlayFlow.update { it.copy(pendingGpuMode = PendingOverride(mode, cmdId)) }
+        if (prev != null) cancelCommandJob(prev)
+        launchDebouncedCommand(cmdId) { dispatcher.setGpuMode(mode, cmdId) }
     }
 
     fun restartVpsService(serviceName: String) {
@@ -292,85 +251,90 @@ class StatusViewModel(
         }
     }
 
-    private fun onPowerAck(ack: PowerCommandAck) {
-        val ov = overlayFlow.value
-        val matchedToken: Long? = when (ack.kind) {
-            "profile" -> ov.pendingProfile
-                ?.takeIf { it.value.wireValue.equals(ack.value, ignoreCase = true) }
-                ?.token
-            "system_power_mode" -> ov.pendingSystemMode
-                ?.takeIf { it.value.wireValue.equals(ack.value, ignoreCase = true) }
-                ?.token
-            "charge_limit" -> ov.pendingChargeLimit
-                ?.takeIf { it.value.toString() == ack.value }
-                ?.token
-            "gpu_mode" -> ov.pendingGpuMode
-                ?.takeIf { it.value.wireValue.equals(ack.value, ignoreCase = true) }
-                ?.token
-            else -> null
-        }
+    private fun nextCommandId(): String = "$instanceTag-${++nextSeq}"
 
-        if (matchedToken == null) return
-        cancelTimeout(matchedToken)
-
-        if (ack.applied) {
-            overlayFlow.update { cur ->
-                cur.copy(
-                    pendingProfile = cur.pendingProfile?.let {
-                        if (it.token == matchedToken) it.copy(acked = true) else it
-                    },
-                    pendingSystemMode = cur.pendingSystemMode?.let {
-                        if (it.token == matchedToken) it.copy(acked = true) else it
-                    },
-                    pendingChargeLimit = cur.pendingChargeLimit?.let {
-                        if (it.token == matchedToken) it.copy(acked = true) else it
-                    },
-                    pendingGpuMode = cur.pendingGpuMode?.let {
-                        if (it.token == matchedToken) it.copy(acked = true) else it
-                    },
-                )
+    private fun launchDebouncedCommand(cmdId: String, dispatch: suspend () -> Boolean) {
+        cancelCommandJob(cmdId)
+        pendingJobs[cmdId] = viewModelScope.launch {
+            if (commandDebounceMillis > 0L) {
+                delay(commandDebounceMillis)
             }
-        } else {
-            rollbackToken(matchedToken)
-            effectsChannel.trySend(StatusEffect.CommandFailed)
-        }
-    }
-
-    private fun scheduleTimeout(token: Long) {
-        cancelTimeout(token)
-        pendingTimeouts[token] = viewModelScope.launch {
+            if (!isPending(cmdId)) {
+                pendingJobs.remove(cmdId)
+                return@launch
+            }
+            val sent = dispatch()
+            if (!sent) {
+                clearCommand(cmdId)
+                effectsChannel.trySend(StatusEffect.LaptopOffline)
+                return@launch
+            }
             delay(ackTimeoutMillis)
-            pendingTimeouts.remove(token)
-            val stillUnacked = overlayFlow.value.let { ov ->
-                (ov.pendingProfile?.let { it.token == token && !it.acked } == true) ||
-                    (ov.pendingSystemMode?.let { it.token == token && !it.acked } == true) ||
-                    (ov.pendingChargeLimit?.let { it.token == token && !it.acked } == true) ||
-                    (ov.pendingGpuMode?.let { it.token == token && !it.acked } == true)
-            }
-            if (stillUnacked) {
-                rollbackToken(token)
+            pendingJobs.remove(cmdId)
+            if (isPending(cmdId)) {
+                clearCommand(cmdId)
                 effectsChannel.trySend(StatusEffect.CommandFailed)
             }
         }
     }
 
-    private fun cancelTimeout(token: Long) {
-        pendingTimeouts.remove(token)?.cancel()
+    private fun onPowerAck(ack: PowerCommandAck) {
+        val ov = overlayFlow.value
+        val matchedCmdId: String? = if (!ack.cmdId.isNullOrBlank()) {
+            // Strict correlation by cmd_id: ignores obsolete A -> B -> A acknowledgements
+            ack.cmdId.takeIf { isPending(it) }
+        } else {
+            // Backwards-compatible fallback for peers that do not echo cmd_id
+            when (ack.kind) {
+                "profile" -> ov.pendingProfile
+                    ?.takeIf { it.value.wireValue.equals(ack.value, ignoreCase = true) }
+                    ?.cmdId
+                "system_power_mode" -> ov.pendingSystemMode
+                    ?.takeIf { it.value.wireValue.equals(ack.value, ignoreCase = true) }
+                    ?.cmdId
+                "charge_limit" -> ov.pendingChargeLimit
+                    ?.takeIf { it.value.toString() == ack.value }
+                    ?.cmdId
+                "gpu_mode" -> ov.pendingGpuMode
+                    ?.takeIf { it.value.wireValue.equals(ack.value, ignoreCase = true) }
+                    ?.cmdId
+                else -> null
+            }
+        }
+
+        if (matchedCmdId == null) return
+        clearCommand(matchedCmdId)
+        if (!ack.applied) {
+            effectsChannel.trySend(StatusEffect.CommandFailed)
+        }
     }
 
-    private fun rollbackToken(token: Long) {
-        cancelTimeout(token)
+    private fun isPending(cmdId: String): Boolean {
+        val ov = overlayFlow.value
+        return ov.pendingProfile?.cmdId == cmdId ||
+            ov.pendingSystemMode?.cmdId == cmdId ||
+            ov.pendingChargeLimit?.cmdId == cmdId ||
+            ov.pendingGpuMode?.cmdId == cmdId
+    }
+
+    private fun cancelCommandJob(cmdId: String) {
+        pendingJobs.remove(cmdId)?.cancel()
+    }
+
+    private fun clearCommand(cmdId: String) {
+        cancelCommandJob(cmdId)
         overlayFlow.update { ov ->
             ov.copy(
-                pendingProfile = ov.pendingProfile?.takeUnless { it.token == token },
-                pendingSystemMode = ov.pendingSystemMode?.takeUnless { it.token == token },
-                pendingChargeLimit = ov.pendingChargeLimit?.takeUnless { it.token == token },
-                pendingGpuMode = ov.pendingGpuMode?.takeUnless { it.token == token },
+                pendingProfile = ov.pendingProfile?.takeUnless { it.cmdId == cmdId },
+                pendingSystemMode = ov.pendingSystemMode?.takeUnless { it.cmdId == cmdId },
+                pendingChargeLimit = ov.pendingChargeLimit?.takeUnless { it.cmdId == cmdId },
+                pendingGpuMode = ov.pendingGpuMode?.takeUnless { it.cmdId == cmdId },
             )
         }
     }
 
     companion object {
         private const val DEFAULT_ACK_TIMEOUT_MS = 8_000L
+        private const val DEFAULT_COMMAND_DEBOUNCE_MS = 180L
     }
 }

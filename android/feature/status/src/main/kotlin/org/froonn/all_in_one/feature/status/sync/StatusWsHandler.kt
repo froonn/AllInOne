@@ -24,6 +24,7 @@ data class PowerCommandAck(
     val kind: String,
     val value: String,
     val applied: Boolean,
+    val cmdId: String? = null,
 )
 
 /**
@@ -53,8 +54,11 @@ class StatusWsHandler(
             val kind = p["kind"]?.jsonPrimitive?.contentOrNull?.trim()?.lowercase().orEmpty()
             val value = p["value"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
             val applied = p["applied"]?.jsonPrimitive?.booleanOrNull ?: false
+            val cmdId = p["cmd_id"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
             if (kind.isNotEmpty()) {
-                _powerAcks.tryEmit(PowerCommandAck(kind = kind, value = value, applied = applied))
+                _powerAcks.tryEmit(
+                    PowerCommandAck(kind = kind, value = value, applied = applied, cmdId = cmdId),
+                )
             }
             return
         }

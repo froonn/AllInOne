@@ -205,11 +205,14 @@ class StatusFeatureTest {
                 ),
             )
             val peer = ConnectedPeer("fedora-1", "Fedora ROG", "linux", BridgeTransport.LOCAL_WIFI, 1_000L)
+            val sentCommands = mutableListOf<JsonObject>()
             val messenger = object : BridgeMessenger {
                 override val connectionState: StateFlow<BridgeConnectionState> =
                     MutableStateFlow(BridgeConnectionState(isRunning = true, isAvailable = true, peers = listOf(peer)))
                         .asStateFlow()
-                override suspend fun broadcast(type: String, payload: JsonObject) = Unit
+                override suspend fun broadcast(type: String, payload: JsonObject) {
+                    if (type == StatusWsHandler.TYPE_POWER_COMMAND) sentCommands += payload
+                }
                 override suspend fun sendToPeer(peerId: String, type: String, payload: JsonObject) = Unit
             }
             val vpsClient = object : VpsApiClient {
@@ -225,6 +228,7 @@ class StatusFeatureTest {
                 dispatcher = StatusCommandDispatcher(messenger, repo, vpsClient),
                 powerAcks = acks,
                 ackTimeoutMillis = 500L,
+                commandDebounceMillis = 150L,
             )
 
             val effects = mutableListOf<StatusEffect>()
@@ -232,15 +236,54 @@ class StatusFeatureTest {
             val collectEffects = launch { viewModel.effects.collect { effects += it } }
             runCurrent()
 
-            // 1. Synced optimistic switch -> both buttons update immediately, zero snackbar on ack=true
+            // 1. Rapid taps within debounce window: UI updates instantly on every tap, only final command sent
             viewModel.setPowerProfile(LaptopPowerProfile.QUIET)
+            runCurrent()
+            assertEquals(LaptopPowerProfile.QUIET, viewModel.uiState.value.laptop?.powerProfile)
+            assertEquals(LaptopSystemPowerMode.POWER_SAVER, viewModel.uiState.value.laptop?.systemPowerMode)
+            advanceTimeBy(50L)
+            viewModel.setPowerProfile(LaptopPowerProfile.PERFORMANCE)
+            runCurrent()
+            assertEquals(LaptopPowerProfile.PERFORMANCE, viewModel.uiState.value.laptop?.powerProfile)
+            advanceTimeBy(50L)
+            viewModel.setPowerProfile(LaptopPowerProfile.QUIET)
+            runCurrent()
+            assertTrue(sentCommands.isEmpty())
+
+            advanceTimeBy(160L)
+            runCurrent()
+            assertEquals(1, sentCommands.size)
+            val cmd1Id = sentCommands.last()["cmd_id"]?.jsonPrimitive?.content!!
+
+            // 2. Stale A -> B -> A ack and stale intermediate telemetry MUST NOT jump the button!
+            // Now tap Balanced -> wait past debounce -> tap Quiet -> wait past debounce
+            viewModel.setPowerProfile(LaptopPowerProfile.BALANCED)
+            advanceTimeBy(160L)
+            runCurrent()
+            val cmd2Id = sentCommands.last()["cmd_id"]?.jsonPrimitive?.content!!
+
+            viewModel.setPowerProfile(LaptopPowerProfile.QUIET)
+            advanceTimeBy(160L)
+            runCurrent()
+            val cmd3Id = sentCommands.last()["cmd_id"]?.jsonPrimitive?.content!!
+
+            // Stale ack for cmd1 (which ALSO had value="Quiet"!) must be ignored because cmd_id != cmd3Id
+            acks.tryEmit(PowerCommandAck(kind = "profile", value = "Quiet", applied = true, cmdId = cmd1Id))
+            // Stale intermediate telemetry for cmd2 (Balanced) arrives -> UI must remain Quiet!
+            repo.saveLaptopTelemetry(
+                repo.mutable.value.cachedLaptop!!.copy(
+                    powerProfile = LaptopPowerProfile.BALANCED,
+                    systemPowerMode = LaptopSystemPowerMode.BALANCED,
+                    updatedAtMillis = 1_500L,
+                ),
+            )
+            acks.tryEmit(PowerCommandAck(kind = "profile", value = "Balanced", applied = true, cmdId = cmd2Id))
             runCurrent()
             assertEquals(LaptopPowerProfile.QUIET, viewModel.uiState.value.laptop?.powerProfile)
             assertEquals(LaptopSystemPowerMode.POWER_SAVER, viewModel.uiState.value.laptop?.systemPowerMode)
             assertTrue(effects.isEmpty())
 
-            acks.tryEmit(PowerCommandAck(kind = "profile", value = "Quiet", applied = true))
-            runCurrent()
+            // Final telemetry followed by matching cmd3 ack commits cleanly without flicker or snackbar
             repo.saveLaptopTelemetry(
                 repo.mutable.value.cachedLaptop!!.copy(
                     powerProfile = LaptopPowerProfile.QUIET,
@@ -248,26 +291,30 @@ class StatusFeatureTest {
                     updatedAtMillis = 2_000L,
                 ),
             )
+            acks.tryEmit(PowerCommandAck(kind = "profile", value = "Quiet", applied = true, cmdId = cmd3Id))
             runCurrent()
             assertEquals(LaptopPowerProfile.QUIET, viewModel.uiState.value.laptop?.powerProfile)
             assertEquals(LaptopSystemPowerMode.POWER_SAVER, viewModel.uiState.value.laptop?.systemPowerMode)
             assertTrue(effects.isEmpty())
 
-            // 2. Failed command (applied=false) -> rolls back to real state and emits CommandFailed
+            // 3. Failed command (applied=false) -> rolls back to real state and emits CommandFailed
             viewModel.setGpuMode(LaptopGpuMode.INTEGRATED)
             runCurrent()
             assertEquals(LaptopGpuMode.INTEGRATED, viewModel.uiState.value.laptop?.gpuMode)
-            acks.tryEmit(PowerCommandAck(kind = "gpu_mode", value = "Integrated", applied = false))
+            advanceTimeBy(160L)
+            runCurrent()
+            val gpuCmdId = sentCommands.last()["cmd_id"]?.jsonPrimitive?.content!!
+            acks.tryEmit(PowerCommandAck(kind = "gpu_mode", value = "Integrated", applied = false, cmdId = gpuCmdId))
             runCurrent()
             assertEquals(LaptopGpuMode.HYBRID, viewModel.uiState.value.laptop?.gpuMode)
             assertEquals(listOf(StatusEffect.CommandFailed), effects)
 
-            // 3. Timeout with no ack -> rolls back and emits CommandFailed
+            // 4. Timeout with no ack -> rolls back and emits CommandFailed
             effects.clear()
             viewModel.setChargeLimit(100)
             runCurrent()
             assertEquals(100, viewModel.uiState.value.laptop?.chargeLimitPercent)
-            advanceTimeBy(600L)
+            advanceTimeBy(160L + 550L)
             runCurrent()
             assertEquals(80, viewModel.uiState.value.laptop?.chargeLimitPercent)
             assertEquals(listOf(StatusEffect.CommandFailed), effects)
