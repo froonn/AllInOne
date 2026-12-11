@@ -4,6 +4,7 @@ enum class RemoteAction(val wireValue: String) {
     SLIDE_NEXT("slide_next"),
     SLIDE_PREV("slide_prev"),
     SLIDE_START("slide_start"),
+    SLIDE_START_CTRL_F5("slide_start_ctrl_f5"),
     SLIDE_ESCAPE("slide_escape"),
     MEDIA_PLAY_PAUSE("media_play_pause"),
     MEDIA_NEXT("media_next"),

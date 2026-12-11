@@ -12,8 +12,9 @@
     <string name="remote_section_slides">Прэзентацыі</string>
     <string name="remote_slide_prev">Назад</string>
     <string name="remote_slide_next">Наступны</string>
-    <string name="remote_slide_start">Старт (F5)</string>
-    <string name="remote_slide_esc">Выхад (Esc)</string>
+    <string name="remote_slide_start">F5</string>
+    <string name="remote_slide_start_ctrl_f5">Ctrl+F5</string>
+    <string name="remote_slide_esc">Esc</string>
 
     <string name="remote_section_media">Медыя і гучнасць</string>
     <string name="remote_media_prev_cd">Папярэдні трэк</string>

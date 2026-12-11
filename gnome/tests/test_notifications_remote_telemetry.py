@@ -16,7 +16,13 @@ from allinone_gnome.models import (
     RouteKind,
 )
 from allinone_gnome.notifications_dnd import DndSyncCoordinator, NotificationsDndService
-from allinone_gnome.remote import RemoteCommandService, trigger_phone_ring
+from allinone_gnome.remote import (
+    KEYSYM_CONTROL_L,
+    KEYSYM_F5,
+    GnomeRemoteController,
+    RemoteCommandService,
+    trigger_phone_ring,
+)
 from allinone_gnome.router import RouteManager
 from allinone_gnome.telemetry import (
     LaptopTelemetrySnapshot,
@@ -303,6 +309,10 @@ def test_remote_command_whitelist_and_find_my_phone_ring(tmp_path: Path) -> None
             _noop_send,
         )
         await remote_svc.on_message(
+            WsEnvelope.create("remote.command", {"action": "slide_start_ctrl_f5"}, source="s24"),
+            _noop_send,
+        )
+        await remote_svc.on_message(
             WsEnvelope.create("remote.command", {"action": "rm -rf /"}, source="s24"),
             _noop_send,
         )
@@ -310,7 +320,19 @@ def test_remote_command_whitelist_and_find_my_phone_ring(tmp_path: Path) -> None
             WsEnvelope.create("remote.command", {"action": "lock_screen"}, source="s24"),
             _noop_send,
         )
-        assert ctrl.executed == ["slide_next", "lock_screen"]
+        assert ctrl.executed == ["slide_next", "slide_start_ctrl_f5", "lock_screen"]
+
+        # Verify GnomeRemoteController sends (Ctrl, F5) combo for Google Slides
+        combos: list[tuple[int, ...]] = []
+
+        class _FakePortalKb:
+            async def send_combo(self, keysyms) -> bool:
+                combos.append(tuple(keysyms))
+                return True
+
+        gnome_ctrl = GnomeRemoteController(media=FakeMedia(), portal_keyboard=_FakePortalKb())
+        assert await gnome_ctrl.execute_action("slide_start_ctrl_f5") is True
+        assert combos == [(KEYSYM_CONTROL_L, KEYSYM_F5)]
 
         # End-to-end POST/DELETE /api/ring over pinned TLS 1.3
         cert = generate_ecdsa_self_signed_cert(tmp_path)

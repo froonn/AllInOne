@@ -6,8 +6,9 @@ import asyncio
 import json
 import logging
 import shutil
+import time
 import uuid
-from typing import Any, Protocol
+from typing import Any, Protocol, Sequence
 
 from .media_mpris import DbusMprisController, MediaController
 from .router import RouteManager
@@ -25,12 +26,14 @@ KEYSYM_RIGHT = 0xFF53
 KEYSYM_LEFT = 0xFF51
 KEYSYM_F5 = 0xFFC2
 KEYSYM_ESCAPE = 0xFF1B
+KEYSYM_CONTROL_L = 0xFFE3
 
 ALLOWED_REMOTE_ACTIONS = frozenset(
     {
         "slide_next",
         "slide_prev",
         "slide_start",
+        "slide_start_ctrl_f5",
         "slide_escape",
         "media_play_pause",
         "media_next",
@@ -42,11 +45,12 @@ ALLOWED_REMOTE_ACTIONS = frozenset(
     }
 )
 
-SLIDE_ACTION_TO_KEYSYM = {
-    "slide_next": KEYSYM_RIGHT,
-    "slide_prev": KEYSYM_LEFT,
-    "slide_start": KEYSYM_F5,
-    "slide_escape": KEYSYM_ESCAPE,
+SLIDE_ACTION_TO_KEYSYMS: dict[str, tuple[int, ...]] = {
+    "slide_next": (KEYSYM_RIGHT,),
+    "slide_prev": (KEYSYM_LEFT,),
+    "slide_start": (KEYSYM_F5,),
+    "slide_start_ctrl_f5": (KEYSYM_CONTROL_L, KEYSYM_F5),
+    "slide_escape": (KEYSYM_ESCAPE,),
 }
 
 
@@ -69,10 +73,15 @@ class WaylandPortalKeyboard:
         self._lock = asyncio.Lock()
 
     async def send_keysym(self, keysym: int) -> bool:
-        async with self._lock:
-            return await asyncio.to_thread(self._send_keysym_sync, keysym)
+        return await self.send_combo((keysym,))
 
-    def _send_keysym_sync(self, keysym: int) -> bool:
+    async def send_combo(self, keysyms: Sequence[int]) -> bool:
+        if not keysyms:
+            return False
+        async with self._lock:
+            return await asyncio.to_thread(self._send_combo_sync, tuple(keysyms))
+
+    def _send_combo_sync(self, keysyms: tuple[int, ...]) -> bool:
         try:
             import gi
 
@@ -85,13 +94,28 @@ class WaylandPortalKeyboard:
             if self._session_handle is None:
                 return False
 
-            for state in (1, 0):  # 1 = pressed, 0 = released
+            # Press modifiers + key in forward order, then release in reverse order
+            for keysym in keysyms:
                 bus.call_sync(
                     self.PORTAL_BUS,
                     self.PORTAL_PATH,
                     self.RD_IFACE,
                     "NotifyKeyboardKeysym",
-                    GLib.Variant("(oa{sv}iu)", (self._session_handle, {}, int(keysym), state)),
+                    GLib.Variant("(oa{sv}iu)", (self._session_handle, {}, int(keysym), 1)),
+                    None,
+                    Gio.DBusCallFlags.NONE,
+                    2000,
+                    None,
+                )
+            if len(keysyms) > 1:
+                time.sleep(0.025)
+            for keysym in reversed(keysyms):
+                bus.call_sync(
+                    self.PORTAL_BUS,
+                    self.PORTAL_PATH,
+                    self.RD_IFACE,
+                    "NotifyKeyboardKeysym",
+                    GLib.Variant("(oa{sv}iu)", (self._session_handle, {}, int(keysym), 0)),
                     None,
                     Gio.DBusCallFlags.NONE,
                     2000,
@@ -241,8 +265,8 @@ class GnomeRemoteController:
         if action == "lock_screen":
             return await self._lock_screen()
 
-        if action in SLIDE_ACTION_TO_KEYSYM:
-            return await self._portal_kb.send_keysym(SLIDE_ACTION_TO_KEYSYM[action])
+        if action in SLIDE_ACTION_TO_KEYSYMS:
+            return await self._portal_kb.send_combo(SLIDE_ACTION_TO_KEYSYMS[action])
 
         return False
 

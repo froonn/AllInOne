@@ -195,25 +195,37 @@ fun RemoteScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             OutlinedButton(
                                 onClick = { trigger(RemoteAction.SLIDE_START) },
                                 enabled = state.canControlPc,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Icon(Icons.Rounded.PlayCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.remote_slide_start))
+                                Icon(Icons.Rounded.PlayCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(stringResource(R.string.remote_slide_start), maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { trigger(RemoteAction.SLIDE_START_CTRL_F5) },
+                                enabled = state.canControlPc,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                modifier = Modifier.weight(1.15f),
+                            ) {
+                                Icon(Icons.Rounded.PlayCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(stringResource(R.string.remote_slide_start_ctrl_f5), maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = { trigger(RemoteAction.SLIDE_ESCAPE) },
                                 enabled = state.canControlPc,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.remote_slide_esc))
+                                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(stringResource(R.string.remote_slide_esc), maxLines = 1)
                             }
                         }
                     }

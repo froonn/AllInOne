@@ -146,7 +146,7 @@
 - `clipboard.request` (ПК → S24): запрос последнего известного текста буфера (S24 отвечает `clipboard.push` с полем `reply_to`).
 
 ### Модуль 6 — Пульт ПК и «Найти телефон» (`remote.*`, `/api/ring`)
-- `remote.command` (S24 → ПК): `{ "action": "<whitelisted_action>" }` — разрешённые действия: `slide_next`, `slide_prev`, `slide_start`, `slide_escape`, `media_play_pause`, `media_next`, `media_prev`, `volume_up`, `volume_down`, `volume_mute`, `lock_screen`.
+- `remote.command` (S24 → ПК): `{ "action": "<whitelisted_action>" }` — разрешённые действия: `slide_next`, `slide_prev`, `slide_start`, `slide_start_ctrl_f5`, `slide_escape`, `media_play_pause`, `media_next`, `media_prev`, `volume_up`, `volume_down`, `volume_mute`, `lock_screen`.
 - `remote.ring` (ПК → S24): `{ "action": "start" | "stop", "duration_sec": 30 }` → ответ `remote.ring_ack`: `{ "reply_to": "<envelope_id>", "ringing": true | false }`.
 - Авторизованный REST (`Authorization: Bearer <token>`):
   - `POST /api/ring?duration=30` (или `?action=stop`) → `{ "ok": true, "ringing": true, "duration_sec": 30 }`;

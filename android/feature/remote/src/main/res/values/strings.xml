@@ -12,8 +12,9 @@
     <string name="remote_section_slides">Presentations</string>
     <string name="remote_slide_prev">Prev</string>
     <string name="remote_slide_next">Next slide</string>
-    <string name="remote_slide_start">Start (F5)</string>
-    <string name="remote_slide_esc">Exit (Esc)</string>
+    <string name="remote_slide_start">F5</string>
+    <string name="remote_slide_start_ctrl_f5">Ctrl+F5</string>
+    <string name="remote_slide_esc">Esc</string>
 
     <string name="remote_section_media">Media &amp; volume</string>
     <string name="remote_media_prev_cd">Previous track</string>

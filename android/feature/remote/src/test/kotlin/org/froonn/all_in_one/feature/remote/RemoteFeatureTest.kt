@@ -148,5 +148,9 @@ class RemoteFeatureTest {
         assertEquals(RemoteCommandOutcome.Sent(RemoteAction.SLIDE_NEXT, 1), sent)
         assertEquals(RemoteWsHandler.TYPE_COMMAND, broadcasts.single().first)
         assertEquals("slide_next", broadcasts.single().second["action"]?.jsonPrimitive?.content)
+
+        val ctrlF5 = dispatcher.sendAction(RemoteAction.SLIDE_START_CTRL_F5)
+        assertEquals(RemoteCommandOutcome.Sent(RemoteAction.SLIDE_START_CTRL_F5, 1), ctrlF5)
+        assertEquals("slide_start_ctrl_f5", broadcasts.last().second["action"]?.jsonPrimitive?.content)
     }
 }
