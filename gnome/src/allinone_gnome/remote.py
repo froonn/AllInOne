@@ -101,59 +101,83 @@ class WaylandPortalKeyboard:
             from gi.repository import Gio, GLib
 
             bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-            if self._session_handle is None:
-                self._session_handle = self._open_session_sync(bus, Gio, GLib)
-            if self._session_handle is None:
-                return False
+            for attempt in range(2):
+                if self._session_handle is None:
+                    self._session_handle = self._open_session_sync(bus, Gio, GLib)
+                if self._session_handle is None:
+                    return False
 
-            # Press modifiers + key in forward order, then release in reverse order
-            for keysym in keysyms:
-                bus.call_sync(
-                    self.PORTAL_BUS,
-                    self.PORTAL_PATH,
-                    self.RD_IFACE,
-                    "NotifyKeyboardKeysym",
-                    GLib.Variant("(oa{sv}iu)", (self._session_handle, {}, int(keysym), 1)),
-                    None,
-                    Gio.DBusCallFlags.NONE,
-                    2000,
-                    None,
-                )
-            if len(keysyms) > 1:
-                time.sleep(0.025)
-            for keysym in reversed(keysyms):
-                bus.call_sync(
-                    self.PORTAL_BUS,
-                    self.PORTAL_PATH,
-                    self.RD_IFACE,
-                    "NotifyKeyboardKeysym",
-                    GLib.Variant("(oa{sv}iu)", (self._session_handle, {}, int(keysym), 0)),
-                    None,
-                    Gio.DBusCallFlags.NONE,
-                    2000,
-                    None,
-                )
-            return True
+                try:
+                    self._emit_keysyms_sync(bus, Gio, GLib, self._session_handle, keysyms)
+                    return True
+                except Exception as exc:
+                    LOGGER.info(
+                        "RemoteDesktop session %s rejected key injection (%s); recreating",
+                        self._session_handle,
+                        exc,
+                    )
+                    self._session_handle = None
+                    if attempt == 1:
+                        return False
+            return False
         except Exception as exc:
             LOGGER.warning("Wayland RemoteDesktop portal key injection failed: %s", exc)
             self._session_handle = None
             return False
 
-    def _call_portal_request_sync(self, bus, Gio, GLib, method: str, args) -> dict[str, Any] | None:
-        """Invoke a portal method returning a Request handle and wait for its Response signal."""
-        res = bus.call_sync(
-            self.PORTAL_BUS,
-            self.PORTAL_PATH,
-            self.RD_IFACE,
-            method,
-            args,
-            None,
-            Gio.DBusCallFlags.NONE,
-            5000,
-            None,
-        )
-        req_path = str(res.unpack()[0])
-        loop = GLib.MainLoop()
+    def _emit_keysyms_sync(
+        self, bus, Gio, GLib, session_handle: str, keysyms: tuple[int, ...]
+    ) -> None:
+        # Press modifiers + key in forward order, then release in reverse order
+        for keysym in keysyms:
+            bus.call_sync(
+                self.PORTAL_BUS,
+                self.PORTAL_PATH,
+                self.RD_IFACE,
+                "NotifyKeyboardKeysym",
+                GLib.Variant("(oa{sv}iu)", (session_handle, {}, int(keysym), 1)),
+                None,
+                Gio.DBusCallFlags.NONE,
+                2000,
+                None,
+            )
+        if len(keysyms) > 1:
+            time.sleep(0.025)
+        for keysym in reversed(keysyms):
+            bus.call_sync(
+                self.PORTAL_BUS,
+                self.PORTAL_PATH,
+                self.RD_IFACE,
+                "NotifyKeyboardKeysym",
+                GLib.Variant("(oa{sv}iu)", (session_handle, {}, int(keysym), 0)),
+                None,
+                Gio.DBusCallFlags.NONE,
+                2000,
+                None,
+            )
+
+    def _call_portal_request_sync(
+        self,
+        bus,
+        Gio,
+        GLib,
+        method: str,
+        handle_token: str,
+        args,
+        *,
+        timeout_sec: int = 30,
+    ) -> dict[str, Any] | None:
+        """Subscribe to the predictable portal Request path BEFORE invoking the D-Bus method.
+
+        Subscribing beforehand eliminates the xdg-desktop-portal race where fast methods
+        (CreateSession / SelectDevices, ~0.6 ms) emit Response before signal_subscribe runs.
+        """
+        sender = bus.get_unique_name().lstrip(":").replace(".", "_")
+        req_path = f"/org/freedesktop/portal/desktop/request/{sender}/{handle_token}"
+
+        ctx = GLib.MainContext.new()
+        ctx.push_thread_default()
+        loop = GLib.MainLoop.new(ctx, False)
         outcome: dict[str, Any] = {}
 
         def _on_response(_conn, _sender, _path, _iface, _signal, params):
@@ -171,41 +195,63 @@ class WaylandPortalKeyboard:
             Gio.DBusSignalFlags.NONE,
             _on_response,
         )
-        timeout_id = GLib.timeout_add_seconds(20, lambda: (loop.quit(), False)[1])
+
+        def _on_timeout() -> bool:
+            loop.quit()
+            return False
+
+        timeout_src = GLib.timeout_source_new_seconds(timeout_sec)
+        timeout_src.set_callback(_on_timeout)
+        timeout_src.attach(ctx)
         try:
+            bus.call_sync(
+                self.PORTAL_BUS,
+                self.PORTAL_PATH,
+                self.RD_IFACE,
+                method,
+                args,
+                None,
+                Gio.DBusCallFlags.NONE,
+                5000,
+                None,
+            )
             loop.run()
         finally:
-            GLib.source_remove(timeout_id)
+            timeout_src.destroy()
             bus.signal_unsubscribe(sub_id)
+            ctx.pop_thread_default()
 
         if outcome.get("code") != 0:
             return None
         return outcome.get("results") or {}
 
     def _open_session_sync(self, bus, Gio, GLib) -> str | None:
-        token = f"allinone_{uuid.uuid4().hex[:10]}"
+        create_tok = f"allinone_{uuid.uuid4().hex[:10]}"
         session_token = f"allinone_sess_{uuid.uuid4().hex[:10]}"
         created = self._call_portal_request_sync(
             bus,
             Gio,
             GLib,
             "CreateSession",
+            create_tok,
             GLib.Variant(
                 "(a{sv})",
                 (
                     {
-                        "handle_token": GLib.Variant("s", token),
+                        "handle_token": GLib.Variant("s", create_tok),
                         "session_handle_token": GLib.Variant("s", session_token),
                     },
                 ),
             ),
+            timeout_sec=5,
         )
         if not created or "session_handle" not in created:
             return None
         session_handle = str(created["session_handle"])
 
+        sel_tok = f"sel_{uuid.uuid4().hex[:10]}"
         select_options: dict[str, Any] = {
-            "handle_token": GLib.Variant("s", f"sel_{uuid.uuid4().hex[:8]}"),
+            "handle_token": GLib.Variant("s", sel_tok),
             "types": GLib.Variant("u", 1),  # 1 = KEYBOARD
             "persist_mode": GLib.Variant("u", self.PERSIST_UNTIL_REVOKED),
         }
@@ -217,24 +263,29 @@ class WaylandPortalKeyboard:
             Gio,
             GLib,
             "SelectDevices",
+            sel_tok,
             GLib.Variant("(oa{sv})", (session_handle, select_options)),
+            timeout_sec=5,
         )
         if sel is None:
             return None
 
+        start_tok = f"start_{uuid.uuid4().hex[:10]}"
         started = self._call_portal_request_sync(
             bus,
             Gio,
             GLib,
             "Start",
+            start_tok,
             GLib.Variant(
                 "(osa{sv})",
                 (
                     session_handle,
                     "",
-                    {"handle_token": GLib.Variant("s", f"start_{uuid.uuid4().hex[:8]}")},
+                    {"handle_token": GLib.Variant("s", start_tok)},
                 ),
             ),
+            timeout_sec=60,
         )
         if started is None:
             # If a previously saved restore_token was revoked/expired, clear it for next try
@@ -251,6 +302,7 @@ class WaylandPortalKeyboard:
                 self._restore_token = cleaned
                 if self._on_restore_token:
                     self._on_restore_token(cleaned)
+                LOGGER.info("Persisted Wayland RemoteDesktop restore_token")
         return session_handle
 
 
