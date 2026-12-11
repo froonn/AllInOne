@@ -130,9 +130,13 @@
 - `system.hello` (сервер → клиент сразу после подключения): `{ "device": "Galaxy S24", "v": 1, "peer_id": "..." }`
 - `system.ping` ↔ `system.pong`: проверка живости канала (keepalive `30 с`).
 
-### Зарезервированные префиксы для модулей 3–8
+### Модуль 4 — Общий буфер обмена (`clipboard.*`)
+- `clipboard.push` (S24 ↔ ПК): `{ "text": "...", "mime": "text/plain", "sensitive": false }` (лимит 256 КБ UTF-16 символов; на Android 16 при `sensitive: true` выставляется `ClipDescription.EXTRA_IS_SENSITIVE`).
+- `clipboard.ack` (ответ на `clipboard.push`): `{ "reply_to": "<envelope_id>", "applied": true }`.
+- `clipboard.request` (ПК → S24): запрос последнего известного текста буфера (S24 отвечает `clipboard.push` с полем `reply_to`).
+
+### Зарезервированные префиксы для остальных модулей Этапа 4
 - `share.*` — Модуль 3 (ссылки, файлы);
-- `clipboard.*` — Модуль 4 (общий буфер обмена);
 - `scan.*` — Модуль 5 (сканы документов);
 - `remote.*` — Модуль 6 (презентации, медиа, блокировка, «Найти телефон»);
 - `notify.*` / `dnd.*` — Модуль 7 (звонки, 2FA SMS, двусторонний DND);

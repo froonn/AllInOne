@@ -1,0 +1,49 @@
+<resources>
+    <string name="clipboard_feature_title">Буфер обмена</string>
+    <string name="clipboard_screen_title">Общий буфер обмена</string>
+    <string name="clipboard_quick_send_cd">Отправить буфер на ПК</string>
+
+    <string name="clipboard_hub_bridge_off">Мост выкл</string>
+    <string name="clipboard_hub_start_bridge">Включите мост для синка</string>
+    <string name="clipboard_hub_waiting">Ожидание ПК</string>
+    <string name="clipboard_hub_no_peers">ПК не подключён</string>
+    <string name="clipboard_hub_ready">Готов к синку</string>
+    <string name="clipboard_status_connected">Онлайн · %1$s</string>
+
+    <string name="clipboard_hero_title">Синхронизация с ПК</string>
+    <string name="clipboard_send_current_btn">Отправить буфер S24 на ПК</string>
+    <string name="clipboard_draft_hint">Введите или вставьте текст, ссылку, 2FA-код…</string>
+    <string name="clipboard_sensitive_chip">Скрывать (2FA)</string>
+    <string name="clipboard_send_text_btn">Отправить</string>
+
+    <string name="clipboard_section_settings">Настройки синхронизации</string>
+    <string name="clipboard_setting_auto_apply_title">Принимать буфер с ПК</string>
+    <string name="clipboard_setting_auto_apply_subtitle">Сразу копировать входящий текст в системный буфер S24</string>
+    <string name="clipboard_setting_auto_push_title">Автоотправка при открытии</string>
+    <string name="clipboard_setting_auto_push_subtitle">Отправлять новый буфер S24 при возврате на этот экран</string>
+    <string name="clipboard_setting_history_title">Сохранять историю</string>
+    <string name="clipboard_setting_history_subtitle">Хранить до 30 последних записей локально на S24</string>
+
+    <string name="clipboard_section_history">История обмена</string>
+    <string name="clipboard_clear_history">Очистить</string>
+    <string name="clipboard_history_empty">Здесь появятся отправленные и полученные тексты, ссылки и 2FA-коды.</string>
+    <string name="clipboard_dir_to_pc">Отправлено на %1$s</string>
+    <string name="clipboard_dir_from_pc">Получено с %1$s</string>
+    <string name="clipboard_copy_cd">Скопировать на S24</string>
+    <string name="clipboard_resend_cd">Отправить на ПК ещё раз</string>
+    <string name="clipboard_delete_cd">Удалить запись</string>
+
+    <string name="clipboard_msg_copied">Скопировано в буфер S24</string>
+    <string name="clipboard_msg_sent">Отправлено на ПК (%1$d)</string>
+    <string name="clipboard_msg_empty">Буфер обмена пуст</string>
+    <string name="clipboard_msg_too_large">Текст превышает лимит 256 КБ</string>
+    <string name="clipboard_msg_bridge_off">Сначала включите сервер моста</string>
+    <string name="clipboard_msg_no_peers">Нет подключённых ПК</string>
+
+    <plurals name="clipboard_history_count">
+        <item quantity="one">%d запись в истории</item>
+        <item quantity="few">%d записи в истории</item>
+        <item quantity="many">%d записей в истории</item>
+        <item quantity="other">%d записей в истории</item>
+    </plurals>
+</resources>

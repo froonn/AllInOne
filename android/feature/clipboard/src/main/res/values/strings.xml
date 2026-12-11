@@ -1,0 +1,47 @@
+<resources>
+    <string name="clipboard_feature_title">Clipboard</string>
+    <string name="clipboard_screen_title">Shared clipboard</string>
+    <string name="clipboard_quick_send_cd">Send clipboard to PC</string>
+
+    <string name="clipboard_hub_bridge_off">Bridge off</string>
+    <string name="clipboard_hub_start_bridge">Start Bridge to sync</string>
+    <string name="clipboard_hub_waiting">Waiting for PC</string>
+    <string name="clipboard_hub_no_peers">No desktop online</string>
+    <string name="clipboard_hub_ready">Ready to sync</string>
+    <string name="clipboard_status_connected">Online · %1$s</string>
+
+    <string name="clipboard_hero_title">Sync with PC</string>
+    <string name="clipboard_send_current_btn">Send S24 clipboard to PC</string>
+    <string name="clipboard_draft_hint">Type or paste text, link, or 2FA code…</string>
+    <string name="clipboard_sensitive_chip">Sensitive</string>
+    <string name="clipboard_send_text_btn">Send</string>
+
+    <string name="clipboard_section_settings">Sync settings</string>
+    <string name="clipboard_setting_auto_apply_title">Auto-copy from PC</string>
+    <string name="clipboard_setting_auto_apply_subtitle">Apply incoming PC text directly to S24 clipboard</string>
+    <string name="clipboard_setting_auto_push_title">Auto-send on open</string>
+    <string name="clipboard_setting_auto_push_subtitle">Push new S24 clipboard text when returning to this screen</string>
+    <string name="clipboard_setting_history_title">Keep history</string>
+    <string name="clipboard_setting_history_subtitle">Store up to 30 recent synced items locally</string>
+
+    <string name="clipboard_section_history">Recent syncs</string>
+    <string name="clipboard_clear_history">Clear</string>
+    <string name="clipboard_history_empty">Synced texts, links, and 2FA codes will appear here.</string>
+    <string name="clipboard_dir_to_pc">Sent to %1$s</string>
+    <string name="clipboard_dir_from_pc">From %1$s</string>
+    <string name="clipboard_copy_cd">Copy to S24</string>
+    <string name="clipboard_resend_cd">Send to PC again</string>
+    <string name="clipboard_delete_cd">Delete item</string>
+
+    <string name="clipboard_msg_copied">Copied to S24 clipboard</string>
+    <string name="clipboard_msg_sent">Sent to %1$d PC(s)</string>
+    <string name="clipboard_msg_empty">Clipboard is empty</string>
+    <string name="clipboard_msg_too_large">Text exceeds 256 KB sync limit</string>
+    <string name="clipboard_msg_bridge_off">Start the Bridge server first</string>
+    <string name="clipboard_msg_no_peers">No desktop companion connected</string>
+
+    <plurals name="clipboard_history_count">
+        <item quantity="one">%d item in history</item>
+        <item quantity="other">%d items in history</item>
+    </plurals>
+</resources>
