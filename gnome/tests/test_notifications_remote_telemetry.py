@@ -462,3 +462,103 @@ def test_asus_parsers_sysfs_readers_and_power_command_whitelist(tmp_path: Path) 
         )
 
     asyncio.run(_run())
+
+
+def test_power_modes_sync_and_separate_convergence() -> None:
+    """Verify sync_modes=True keeps asusctl+GNOME matched and sync_modes=False isolates them."""
+
+    class CrossTalkTelemetryBackend(FakeTelemetryBackend):
+        def __init__(self) -> None:
+            super().__init__()
+            self.profile = "Performance"
+            self.system_power_mode = "performance"
+            self._bounce_once = True
+            self._profile_drift_once = True
+
+        async def set_system_power_mode(self, mode: str) -> bool:
+            # Simulate Fedora tuned-ppd:
+            # 1) First performance->power-saver transition bounces to balanced during teardown
+            if self.system_power_mode == "performance" and mode == "power-saver" and self._bounce_once:
+                self._bounce_once = False
+                self.system_power_mode = "balanced"
+                self.profile = "Balanced"
+                return True
+            self.system_power_mode = mode
+            # 2) tuned always overwrites /sys/firmware/acpi/platform_profile
+            self.profile = {
+                "power-saver": "Quiet",
+                "balanced": "Balanced",
+                "performance": "Performance",
+            }[mode]
+            return True
+
+        async def set_profile(self, profile: str) -> bool:
+            self.profile = profile
+            # Simulate occasional (>0.1s notify) tuned-ppd drift on Performance (never Quiet)
+            if profile == "Performance" and self._profile_drift_once:
+                self._profile_drift_once = False
+                self.system_power_mode = "performance"
+            return True
+
+    async def _run() -> None:
+        backend = CrossTalkTelemetryBackend()
+        svc = StatusPowerService(backend=backend, mode_settle_sec=0.0)
+        sent: list[tuple[str, dict[str, Any]]] = []
+
+        async def _send(t: str, p: dict[str, Any]) -> bool:
+            sent.append((t, p))
+            return True
+
+        # 1. sync_modes=True: Quiet from Performance/performance overcomes tuned rollback bounce
+        await svc.on_message(
+            WsEnvelope.create(
+                "power.command",
+                {"kind": "profile", "value": "Quiet", "sync_modes": True},
+                source="s24",
+            ),
+            _send,
+        )
+        assert backend.profile == "Quiet"
+        assert backend.system_power_mode == "power-saver"
+        assert sent[-1][1]["power_profile"] == "Quiet"
+        assert sent[-1][1]["system_power_mode"] == "power-saver"
+
+        # 2. sync_modes=False: switch GNOME to performance while preserving asusctl=Quiet
+        await svc.on_message(
+            WsEnvelope.create(
+                "power.command",
+                {"kind": "system_power_mode", "value": "performance", "sync_modes": False},
+                source="s24",
+            ),
+            _send,
+        )
+        assert backend.system_power_mode == "performance"
+        assert backend.profile == "Quiet"
+
+        # 3. sync_modes=False: switch asusctl to Performance while preserving GNOME=power-saver
+        backend.system_power_mode = "power-saver"
+        backend.profile = "Quiet"
+        await svc.on_message(
+            WsEnvelope.create(
+                "power.command",
+                {"kind": "profile", "value": "Performance", "sync_modes": False},
+                source="s24",
+            ),
+            _send,
+        )
+        assert backend.profile == "Performance"
+        assert backend.system_power_mode == "power-saver"
+
+        # 4. sync_modes=True from GNOME side: balanced syncs both
+        await svc.on_message(
+            WsEnvelope.create(
+                "power.command",
+                {"kind": "system_power_mode", "value": "balanced", "sync_modes": True},
+                source="s24",
+            ),
+            _send,
+        )
+        assert backend.profile == "Balanced"
+        assert backend.system_power_mode == "balanced"
+
+    asyncio.run(_run())

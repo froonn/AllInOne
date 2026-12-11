@@ -23,6 +23,8 @@
     <string name="status_metric_fan">Кулер</string>
 
     <string name="status_section_power">Управление питанием</string>
+    <string name="status_sync_power_modes_title">Синхронизировать режимы</string>
+    <string name="status_sync_power_modes_subtitle">Всегда переключать asusctl и режим GNOME вместе, либо строго раздельно</string>
     <string name="status_power_profile_label">Профиль питания (asusctl)</string>
     <string name="status_system_power_mode_label">Режим системы (GNOME)</string>
     <string name="status_sys_mode_saver">Экономия</string>

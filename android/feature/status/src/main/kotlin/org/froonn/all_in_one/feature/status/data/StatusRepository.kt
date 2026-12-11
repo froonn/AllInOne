@@ -25,6 +25,7 @@ interface StatusRepository {
 
     suspend fun saveLaptopTelemetry(telemetry: LaptopTelemetry)
     suspend fun saveVpsStatus(snapshot: VpsStatusSnapshot)
+    suspend fun setSyncPowerModes(enabled: Boolean)
     suspend fun setAlertsEnabled(enabled: Boolean)
     suspend fun setLaptopLowThreshold(percent: Int)
     suspend fun setPhoneHighThreshold(percent: Int)
@@ -72,6 +73,10 @@ class DataStoreStatusRepository(
     override suspend fun saveVpsStatus(snapshot: VpsStatusSnapshot) {
         updateState { it.copy(cachedVps = snapshot) }
         widgetUpdater?.updateAll()
+    }
+
+    override suspend fun setSyncPowerModes(enabled: Boolean) {
+        updateState { it.copy(settings = it.settings.copy(syncPowerModes = enabled)) }
     }
 
     override suspend fun setAlertsEnabled(enabled: Boolean) {

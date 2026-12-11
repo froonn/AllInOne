@@ -28,11 +28,13 @@ class StatusCommandDispatcher(
 
     suspend fun setPowerProfile(profile: LaptopPowerProfile): Boolean {
         if (!isLaptopOnline()) return false
+        val syncModes = repository.state.first().settings.syncPowerModes
         messenger.broadcast(
             type = StatusWsHandler.TYPE_POWER_COMMAND,
             payload = buildJsonObject {
                 put("kind", "profile")
                 put("value", profile.wireValue)
+                put("sync_modes", syncModes)
             },
         )
         return true
@@ -40,11 +42,13 @@ class StatusCommandDispatcher(
 
     suspend fun setSystemPowerMode(mode: LaptopSystemPowerMode): Boolean {
         if (!isLaptopOnline()) return false
+        val syncModes = repository.state.first().settings.syncPowerModes
         messenger.broadcast(
             type = StatusWsHandler.TYPE_POWER_COMMAND,
             payload = buildJsonObject {
                 put("kind", "system_power_mode")
                 put("value", mode.wireValue)
+                put("sync_modes", syncModes)
             },
         )
         return true

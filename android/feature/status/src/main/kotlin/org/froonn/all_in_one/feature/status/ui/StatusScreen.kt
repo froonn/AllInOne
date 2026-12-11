@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Laptop
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -122,6 +123,16 @@ fun StatusScreen(
             item {
                 SectionHeader(title = stringResource(R.string.status_section_power))
                 SectionCard {
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.status_sync_power_modes_title),
+                        subtitle = stringResource(R.string.status_sync_power_modes_subtitle),
+                        icon = Icons.Rounded.Sync,
+                        checked = state.settings.syncPowerModes,
+                        onCheckedChange = viewModel::setSyncPowerModes,
+                    )
+
+                    SectionDivider()
+
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),

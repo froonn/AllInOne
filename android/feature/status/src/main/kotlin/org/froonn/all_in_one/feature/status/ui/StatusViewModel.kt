@@ -140,6 +140,10 @@ class StatusViewModel(
         }
     }
 
+    fun setSyncPowerModes(enabled: Boolean) {
+        viewModelScope.launch { repository.setSyncPowerModes(enabled) }
+    }
+
     fun setAlertsEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setAlertsEnabled(enabled) }
     }

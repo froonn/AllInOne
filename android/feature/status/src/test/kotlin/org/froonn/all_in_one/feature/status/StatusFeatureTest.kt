@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -143,10 +144,13 @@ class StatusFeatureTest {
 
         assertTrue(dispatcher.setPowerProfile(LaptopPowerProfile.QUIET))
         assertEquals("Quiet", broadcasts.last().second["value"]?.jsonPrimitive?.content)
+        assertEquals(true, broadcasts.last().second["sync_modes"]?.jsonPrimitive?.booleanOrNull)
 
+        repo.setSyncPowerModes(false)
         assertTrue(dispatcher.setSystemPowerMode(LaptopSystemPowerMode.PERFORMANCE))
         assertEquals("system_power_mode", broadcasts.last().second["kind"]?.jsonPrimitive?.content)
         assertEquals("performance", broadcasts.last().second["value"]?.jsonPrimitive?.content)
+        assertEquals(false, broadcasts.last().second["sync_modes"]?.jsonPrimitive?.booleanOrNull)
 
         assertFalse(dispatcher.setChargeLimit(55))
         assertTrue(dispatcher.setChargeLimit(80))
@@ -180,6 +184,10 @@ private class InMemoryStatusRepository : StatusRepository {
 
     override suspend fun saveVpsStatus(snapshot: VpsStatusSnapshot) {
         mutable.value = mutable.value.copy(cachedVps = snapshot)
+    }
+
+    override suspend fun setSyncPowerModes(enabled: Boolean) {
+        mutable.value = mutable.value.copy(settings = mutable.value.settings.copy(syncPowerModes = enabled))
     }
 
     override suspend fun setAlertsEnabled(enabled: Boolean) {

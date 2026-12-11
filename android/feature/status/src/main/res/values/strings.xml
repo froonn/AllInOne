@@ -23,6 +23,8 @@
     <string name="status_metric_fan">Fan</string>
 
     <string name="status_section_power">Remote power control</string>
+    <string name="status_sync_power_modes_title">Sync power modes</string>
+    <string name="status_sync_power_modes_subtitle">Always switch asusctl and GNOME mode together, or keep strictly separate</string>
     <string name="status_power_profile_label">Power profile (asusctl)</string>
     <string name="status_system_power_mode_label">System mode (GNOME)</string>
     <string name="status_sys_mode_saver">Power Saver</string>

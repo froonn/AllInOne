@@ -88,6 +88,7 @@ data class VpsStatusSnapshot(
 
 @Serializable
 data class StatusSettings(
+    val syncPowerModes: Boolean = true,
     val alertsEnabled: Boolean = true,
     val laptopLowBatteryThreshold: Int = 20,
     val phoneHighBatteryThreshold: Int = 80,

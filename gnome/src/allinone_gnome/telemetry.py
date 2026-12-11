@@ -25,6 +25,17 @@ ALLOWED_SYSTEM_POWER_MODES = frozenset({"power-saver", "balanced", "performance"
 ALLOWED_CHARGE_LIMITS = frozenset({60, 80, 100})
 ALLOWED_GPU_MODES = frozenset({"Integrated", "Hybrid"})
 
+PROFILE_TO_SYSTEM_MODE: dict[str, str] = {
+    "Quiet": "power-saver",
+    "Balanced": "balanced",
+    "Performance": "performance",
+}
+SYSTEM_MODE_TO_PROFILE: dict[str, str] = {
+    "power-saver": "Quiet",
+    "balanced": "Balanced",
+    "performance": "Performance",
+}
+
 _POWER_PROFILES_BUS_TARGETS = (
     (
         "org.freedesktop.UPower.PowerProfiles",
@@ -409,12 +420,15 @@ class StatusPowerService:
         backend: TelemetryBackend | None = None,
         *,
         interval_sec: float = 30.0,
+        mode_settle_sec: float = 0.25,
     ) -> None:
         self._backend = backend or LinuxAsusTelemetryBackend()
         self._interval = interval_sec
+        self._mode_settle_sec = max(0.0, mode_settle_sec)
         self._last_snapshot: LaptopTelemetrySnapshot | None = None
         self._task: asyncio.Task[None] | None = None
         self._stop_event = asyncio.Event()
+        self._cmd_lock = asyncio.Lock()
 
     @property
     def handled_prefixes(self) -> tuple[str, ...]:
@@ -474,43 +488,131 @@ class StatusPowerService:
         if envelope.type == TYPE_POWER_COMMAND:
             await self._handle_power_command(envelope, send)
 
+    async def _settle(self) -> None:
+        if self._mode_settle_sec > 0:
+            await asyncio.sleep(self._mode_settle_sec)
+
+    async def _converge_power_modes(
+        self,
+        *,
+        target_profile: str | None,
+        target_mode: str | None,
+    ) -> bool:
+        """Apply (target_profile, target_mode) deterministically despite tuned-ppd/asusd cross-talk.
+
+        On Fedora with `tuned-ppd` + `asusd`, both daemons share `/sys/firmware/acpi/platform_profile`:
+        - Switching `tuned` profiles temporarily writes `balanced` during teardown, which can cause
+          `tuned-ppd`'s inotify monitor to bounce `performance -> power-saver` back to `balanced`.
+        - Writing `platform_profile` via `asusctl` can sometimes cross-trigger `tuned-ppd` depending
+          on kernel notify timing (> 0.1s), and `tuned-ppd` ignores `quiet` altogether.
+
+        Converging `system_power_mode` first (with one settle+retry if it bounced) and then
+        converging `power_profile` (preserving `target_mode` if it drifted) guarantees both
+        synchronized and strictly separate modes behave predictably.
+        """
+        applied_any = False
+
+        if target_mode is not None:
+            cur = await self._backend.collect()
+            if cur.system_power_mode != target_mode:
+                if await self._backend.set_system_power_mode(target_mode):
+                    applied_any = True
+                await self._settle()
+                cur = await self._backend.collect()
+                if cur.system_power_mode != target_mode:
+                    if await self._backend.set_system_power_mode(target_mode):
+                        applied_any = True
+                    await self._settle()
+            else:
+                applied_any = True
+
+        if target_profile is not None:
+            cur = await self._backend.collect()
+            if cur.power_profile != target_profile:
+                if await self._backend.set_profile(target_profile):
+                    applied_any = True
+                await self._settle()
+            else:
+                applied_any = True
+
+            # Verify GNOME mode did not drift after asusctl touched platform_profile
+            if target_mode is not None:
+                cur = await self._backend.collect()
+                if cur.system_power_mode != target_mode:
+                    await self._backend.set_system_power_mode(target_mode)
+                    await self._settle()
+                    cur = await self._backend.collect()
+                    if cur.power_profile != target_profile:
+                        await self._backend.set_profile(target_profile)
+                        await self._settle()
+
+        return applied_any
+
     async def _handle_power_command(
         self,
         envelope: WsEnvelope,
         send: SendEnvelopeFn,
     ) -> None:
-        kind = str(envelope.payload.get("kind") or "").strip().lower()
-        value = envelope.payload.get("value")
-        applied = False
+        async with self._cmd_lock:
+            kind = str(envelope.payload.get("kind") or "").strip().lower()
+            value = envelope.payload.get("value")
+            raw_sync = envelope.payload.get("sync_modes")
+            sync_modes: bool | None = raw_sync if isinstance(raw_sync, bool) else None
+            applied = False
 
-        if kind == "profile" and isinstance(value, str) and value in ALLOWED_PROFILES:
-            applied = await self._backend.set_profile(value)
-        elif (
-            kind == "system_power_mode"
-            and isinstance(value, str)
-            and value.strip().lower() in ALLOWED_SYSTEM_POWER_MODES
-        ):
-            applied = await self._backend.set_system_power_mode(value.strip().lower())
-        elif kind == "charge_limit":
-            try:
-                limit = int(value) if value is not None else -1
-            except (TypeError, ValueError):
-                limit = -1
-            if limit in ALLOWED_CHARGE_LIMITS:
-                applied = await self._backend.set_charge_limit(limit)
-        elif kind == "gpu_mode" and isinstance(value, str) and value in ALLOWED_GPU_MODES:
-            applied = await self._backend.set_gpu_mode(value)
-        else:
-            LOGGER.warning("Rejected non-whitelisted power.command: kind=%r value=%r", kind, value)
+            if kind == "profile" and isinstance(value, str) and value in ALLOWED_PROFILES:
+                if sync_modes is True:
+                    applied = await self._converge_power_modes(
+                        target_profile=value,
+                        target_mode=PROFILE_TO_SYSTEM_MODE[value],
+                    )
+                elif sync_modes is False:
+                    cur = await self._backend.collect()
+                    applied = await self._converge_power_modes(
+                        target_profile=value,
+                        target_mode=cur.system_power_mode,
+                    )
+                else:
+                    applied = await self._backend.set_profile(value)
+            elif (
+                kind == "system_power_mode"
+                and isinstance(value, str)
+                and value.strip().lower() in ALLOWED_SYSTEM_POWER_MODES
+            ):
+                norm_mode = value.strip().lower()
+                if sync_modes is True:
+                    applied = await self._converge_power_modes(
+                        target_profile=SYSTEM_MODE_TO_PROFILE[norm_mode],
+                        target_mode=norm_mode,
+                    )
+                elif sync_modes is False:
+                    cur = await self._backend.collect()
+                    applied = await self._converge_power_modes(
+                        target_profile=cur.power_profile,
+                        target_mode=norm_mode,
+                    )
+                else:
+                    applied = await self._backend.set_system_power_mode(norm_mode)
+            elif kind == "charge_limit":
+                try:
+                    limit = int(value) if value is not None else -1
+                except (TypeError, ValueError):
+                    limit = -1
+                if limit in ALLOWED_CHARGE_LIMITS:
+                    applied = await self._backend.set_charge_limit(limit)
+            elif kind == "gpu_mode" and isinstance(value, str) and value in ALLOWED_GPU_MODES:
+                applied = await self._backend.set_gpu_mode(value)
+            else:
+                LOGGER.warning("Rejected non-whitelisted power.command: kind=%r value=%r", kind, value)
 
-        await send(
-            TYPE_POWER_ACK,
-            {
-                "reply_to": envelope.id,
-                "applied": applied,
-                "kind": kind,
-                "value": value,
-            },
-        )
-        if applied:
-            await self.push_telemetry(send)
+            await send(
+                TYPE_POWER_ACK,
+                {
+                    "reply_to": envelope.id,
+                    "applied": applied,
+                    "kind": kind,
+                    "value": value,
+                },
+            )
+            if applied:
+                await self.push_telemetry(send)

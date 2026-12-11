@@ -23,6 +23,8 @@
     <string name="status_metric_fan">Wentylator</string>
 
     <string name="status_section_power">Zdalne sterowanie zasilaniem</string>
+    <string name="status_sync_power_modes_title">Synchronizuj tryby zasilania</string>
+    <string name="status_sync_power_modes_subtitle">Zawsze przełączaj asusctl i tryb GNOME razem lub ściśle osobno</string>
     <string name="status_power_profile_label">Profil zasilania (asusctl)</string>
     <string name="status_system_power_mode_label">Tryb systemu (GNOME)</string>
     <string name="status_sys_mode_saver">Oszczędzanie</string>
