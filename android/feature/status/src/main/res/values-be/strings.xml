@@ -1,0 +1,56 @@
+<resources>
+    <string name="status_feature_title">Статус ПК і VPS</string>
+    <string name="status_screen_title">Статус і сілкаванне</string>
+    <string name="status_refresh_cd">Абнавіць статус</string>
+
+    <string name="status_widget_label">Статус ноўтбука</string>
+    <string name="status_widget_description">Батарэя, тэмпература CPU, профіль сілкавання і uptime VPS</string>
+    <string name="status_widget_no_data">Няма тэлеметрыі</string>
+    <string name="status_tile_label">Профіль ПК</string>
+    <string name="status_tile_offline">Афлайн</string>
+    <string name="status_tile_online">Анлайн</string>
+
+    <string name="status_hub_no_data">Чаканне ПК</string>
+    <string name="status_hub_subtitle_empty">Батарэя, asusctl і VPS</string>
+
+    <string name="status_laptop_default_name">Ноўтбук</string>
+    <string name="status_online">Анлайн</string>
+    <string name="status_cached">Кэш</string>
+    <string name="status_offline">Афлайн</string>
+    <string name="status_laptop_waiting">Падключыце дэман ноўтбука (allinone-agent) па WSS для жывой тэлеметрыі.</string>
+    <string name="status_metric_battery">Батарэя</string>
+    <string name="status_metric_cpu">CPU</string>
+    <string name="status_metric_fan">Кулер</string>
+
+    <string name="status_section_power">Кіраванне сілкаваннем</string>
+    <string name="status_power_profile_label">Профіль сілкавання (asusctl)</string>
+    <string name="status_charge_limit_label">Ліміт зараду батарэі</string>
+    <string name="status_gpu_mode_label">Рэжым GPU (supergfxctl)</string>
+
+    <string name="status_section_alerts">Апавяшчэнні пра зарад</string>
+    <string name="status_alerts_enable_title">Апавяшчэнні пра батарэю</string>
+    <string name="status_alerts_enable_subtitle">Гістэрэзіс ±5% пры разрадзе ноўтбука або зарадзе S24</string>
+    <string name="status_laptop_low_label">Ноўтбук разраджаецца</string>
+    <string name="status_phone_high_label">S24 зараджаны</string>
+
+    <string name="status_section_vps">Стан VPS (WireGuard)</string>
+    <string name="status_vps_config_cd">Наладзіць VPS</string>
+    <string name="status_vps_setup_title">Наладзіць API статусу VPS</string>
+    <string name="status_vps_setup_subtitle">Укажыце адрас унутры WireGuard для маніторынгу uptime, дыска і сэрвісаў</string>
+    <string name="status_vps_uptime">Uptime</string>
+    <string name="status_vps_load">Нагрузка</string>
+    <string name="status_vps_disk">Дыск</string>
+    <string name="status_vps_restart_cd">Перазапусціць сэрвіс</string>
+    <string name="status_vps_sheet_title">Эндпоінт маніторынгу VPS</string>
+    <string name="status_vps_url_hint">URL (напрыклад, http://10.8.0.1:9100)</string>
+    <string name="status_vps_token_hint">Bearer-токен (апцыянальна)</string>
+    <string name="status_vps_save">Захаваць</string>
+
+    <string name="status_notif_channel_name">Апавяшчэнні пра батарэю</string>
+    <string name="status_notif_laptop_low_title">Разраджаецца %1$s</string>
+    <string name="status_notif_laptop_low_body">Засталося зараду: %1$d%%</string>
+
+    <string name="status_msg_command_sent">Каманда сілкавання адпраўлена на ноўтбук</string>
+    <string name="status_msg_laptop_offline">Ноўтбук не падключаны</string>
+    <string name="status_msg_restarted">Перазапушчаны сэрвіс %1$s</string>
+</resources>

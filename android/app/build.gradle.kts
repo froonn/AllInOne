@@ -64,6 +64,7 @@ dependencies {
     implementation(project(":feature:share"))
     implementation(project(":feature:notifications"))
     implementation(project(":feature:remote"))
+    implementation(project(":feature:status"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

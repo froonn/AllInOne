@@ -1,0 +1,56 @@
+<resources>
+    <string name="status_feature_title">Laptop &amp; VPS</string>
+    <string name="status_screen_title">Status &amp; power</string>
+    <string name="status_refresh_cd">Refresh status</string>
+
+    <string name="status_widget_label">Laptop status</string>
+    <string name="status_widget_description">Battery, CPU temperature, power profile, and VPS uptime</string>
+    <string name="status_widget_no_data">No telemetry</string>
+    <string name="status_tile_label">Laptop profile</string>
+    <string name="status_tile_offline">Offline</string>
+    <string name="status_tile_online">Online</string>
+
+    <string name="status_hub_no_data">Waiting for PC</string>
+    <string name="status_hub_subtitle_empty">Battery, asusctl &amp; VPS</string>
+
+    <string name="status_laptop_default_name">Laptop</string>
+    <string name="status_online">Online</string>
+    <string name="status_cached">Cached</string>
+    <string name="status_offline">Offline</string>
+    <string name="status_laptop_waiting">Connect your laptop daemon (allinone-agent) over WSS to view live telemetry.</string>
+    <string name="status_metric_battery">Battery</string>
+    <string name="status_metric_cpu">CPU temp</string>
+    <string name="status_metric_fan">Fan</string>
+
+    <string name="status_section_power">Remote power control</string>
+    <string name="status_power_profile_label">Power profile (asusctl)</string>
+    <string name="status_charge_limit_label">Battery charge limit</string>
+    <string name="status_gpu_mode_label">GPU mode (supergfxctl)</string>
+
+    <string name="status_section_alerts">Battery alerts</string>
+    <string name="status_alerts_enable_title">Cross-device battery alerts</string>
+    <string name="status_alerts_enable_subtitle">Notify with ±5% hysteresis when laptop is low or S24 is charged</string>
+    <string name="status_laptop_low_label">Warn when laptop battery is low</string>
+    <string name="status_phone_high_label">Warn when S24 is charged</string>
+
+    <string name="status_section_vps">VPS over WireGuard</string>
+    <string name="status_vps_config_cd">Configure VPS</string>
+    <string name="status_vps_setup_title">Configure VPS status API</string>
+    <string name="status_vps_setup_subtitle">Add WireGuard endpoint URL to monitor uptime, disk, and services</string>
+    <string name="status_vps_uptime">Uptime</string>
+    <string name="status_vps_load">Load</string>
+    <string name="status_vps_disk">Disk</string>
+    <string name="status_vps_restart_cd">Restart service</string>
+    <string name="status_vps_sheet_title">VPS monitoring endpoint</string>
+    <string name="status_vps_url_hint">Base URL (e.g. http://10.8.0.1:9100)</string>
+    <string name="status_vps_token_hint">Bearer token (optional)</string>
+    <string name="status_vps_save">Save</string>
+
+    <string name="status_notif_channel_name">Device battery alerts</string>
+    <string name="status_notif_laptop_low_title">%1$s battery low</string>
+    <string name="status_notif_laptop_low_body">Remaining battery: %1$d%%</string>
+
+    <string name="status_msg_command_sent">Power command sent to laptop</string>
+    <string name="status_msg_laptop_offline">Laptop is not connected</string>
+    <string name="status_msg_restarted">Restarted %1$s</string>
+</resources>

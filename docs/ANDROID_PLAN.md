@@ -463,7 +463,7 @@ sequenceDiagram
 2. - [x] **`:feature:share` (Модуль 3)** — `ShareActivity` (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`), конвертация `HEIC → JPG` через `ImageDecoder`, временная веб-страница загрузки/выгрузки `/share/{token}` через `BridgeRouteContributor` и `ShareWsHandler`.
 3. - [x] **`:feature:notifications` (Модуль 7)** — `AllInOneNotificationListenerService` + `TelephonyCallback` (входящие звонки, `OtpCodeExtractor` для 2FA SMS, двусторонний DND через `DndWsHandler` с `source_device` + `timestamp` + дебаунс 2 с).
 4. - [x] **`:feature:remote` (Модуль 6)** — пульт слайдов/медиа/блокировки ПК + `RemoteRouteContributor` для `/api/ring` и `RemoteWsHandler` для `remote.ring` («Найти телефон» поверх беззвучного режима).
-5. - [ ] **`:feature:status` (Модуль 8)** — приём телеметрии ноутбука по `/ws`, белый список команд `asusctl`/`supergfxctl`, статус VPS, Glance-виджет «Статус».
+5. - [x] **`:feature:status` (Модуль 8)** — приём телеметрии ноутбука по `/ws` (`StatusWsHandler`), белый список команд `asusctl`/`supergfxctl`, гистерезис батареи ±5%, статус VPS (`OkHttpVpsApiClient`), Glance-виджет «Статус» и Quick Settings Tile.
 6. - [ ] **`:feature:scan` (Модуль 5)** — быстрая съёмка документа (CameraX / ML Kit Document Scanner) → отправка PDF/JPG на ПК.
 7. - [ ] **`:feature:drivesync` (Модуль 9)** — собственный аналог `DriveSync` / `FolderSync` (автономный, не зависит от моста ПК): Google OAuth 2.0 (PKCE) + Google Drive API v3 (`changes.list` по `pageToken`, `md5Checksum`, `resumable upload`), пары папок с glob-фильтрами под Obsidian (`/storage/emulated/0/Documents/...` через `MANAGE_EXTERNAL_STORAGE`), сохранение конфликтов без затирания, `WorkManager` + `FileObserver` с дебаунсом, Dry-run, журнал и QS Tile / Glance-виджет.
 

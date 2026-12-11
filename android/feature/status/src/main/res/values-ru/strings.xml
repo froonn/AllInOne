@@ -1,0 +1,56 @@
+<resources>
+    <string name="status_feature_title">Статус ПК и VPS</string>
+    <string name="status_screen_title">Статус и питание</string>
+    <string name="status_refresh_cd">Обновить статус</string>
+
+    <string name="status_widget_label">Статус ноутбука</string>
+    <string name="status_widget_description">Батарея, температура CPU, профиль питания и uptime VPS</string>
+    <string name="status_widget_no_data">Нет телеметрии</string>
+    <string name="status_tile_label">Профиль ПК</string>
+    <string name="status_tile_offline">Оффлайн</string>
+    <string name="status_tile_online">Онлайн</string>
+
+    <string name="status_hub_no_data">Ожидание ПК</string>
+    <string name="status_hub_subtitle_empty">Батарея, asusctl и VPS</string>
+
+    <string name="status_laptop_default_name">Ноутбук</string>
+    <string name="status_online">Онлайн</string>
+    <string name="status_cached">Кэш</string>
+    <string name="status_offline">Оффлайн</string>
+    <string name="status_laptop_waiting">Подключите демон ноутбука (allinone-agent) по WSS для живой телеметрии.</string>
+    <string name="status_metric_battery">Батарея</string>
+    <string name="status_metric_cpu">CPU</string>
+    <string name="status_metric_fan">Кулер</string>
+
+    <string name="status_section_power">Управление питанием</string>
+    <string name="status_power_profile_label">Профиль питания (asusctl)</string>
+    <string name="status_charge_limit_label">Лимит заряда батареи</string>
+    <string name="status_gpu_mode_label">Режим GPU (supergfxctl)</string>
+
+    <string name="status_section_alerts">Уведомления о заряде</string>
+    <string name="status_alerts_enable_title">Уведомления о батарее</string>
+    <string name="status_alerts_enable_subtitle">Гистерезис ±5% при разряде ноутбука или заряде S24</string>
+    <string name="status_laptop_low_label">Ноутбук разряжается</string>
+    <string name="status_phone_high_label">S24 заряжен</string>
+
+    <string name="status_section_vps">Состояние VPS (WireGuard)</string>
+    <string name="status_vps_config_cd">Настроить VPS</string>
+    <string name="status_vps_setup_title">Настроить API статуса VPS</string>
+    <string name="status_vps_setup_subtitle">Укажите адрес внутри WireGuard для мониторинга uptime, диска и сервисов</string>
+    <string name="status_vps_uptime">Uptime</string>
+    <string name="status_vps_load">Нагрузка</string>
+    <string name="status_vps_disk">Диск</string>
+    <string name="status_vps_restart_cd">Перезапустить сервис</string>
+    <string name="status_vps_sheet_title">Эндпоинт мониторинга VPS</string>
+    <string name="status_vps_url_hint">URL (например, http://10.8.0.1:9100)</string>
+    <string name="status_vps_token_hint">Bearer-токен (опционально)</string>
+    <string name="status_vps_save">Сохранить</string>
+
+    <string name="status_notif_channel_name">Уведомления о батарее</string>
+    <string name="status_notif_laptop_low_title">Разряжается %1$s</string>
+    <string name="status_notif_laptop_low_body">Осталось заряда: %1$d%%</string>
+
+    <string name="status_msg_command_sent">Команда питания отправлена на ноутбук</string>
+    <string name="status_msg_laptop_offline">Ноутбук не подключён</string>
+    <string name="status_msg_restarted">Перезапущен сервис %1$s</string>
+</resources>

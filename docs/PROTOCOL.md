@@ -158,9 +158,14 @@
 - `dnd.state` (S24 ↔ ПК): `{ "enabled": true, "source_device": "s24" | "fedora" | "macbook", "timestamp": 1733500000000 }` (дебаунс `2 с` и игнор собственного `source_device` против петель).
 - `dnd.ack` (ответ на `dnd.state`): `{ "reply_to": "<envelope_id>", "applied": true, "enabled": true }`.
 
+### Модуль 8 — Статус ноутбука, питание и VPS (`status.*`, `power.*`)
+- `status.telemetry` (ПК → S24): `{ "host": "Fedora ROG", "platform": "linux", "battery_percent": 78, "is_charging": false, "cpu_temp_c": 54, "fan_rpm": 2400, "power_profile": "Balanced", "gpu_mode": "Hybrid", "charge_limit_percent": 80, "uptime_sec": 14400 }`.
+- `status.request` (S24 → ПК): запрос свежего снапшота телеметрии.
+- `power.command` (S24 → ПК, белый список): `{ "kind": "profile", "value": "Quiet"|"Balanced"|"Performance" }`, `{ "kind": "charge_limit", "value": 60|80|100 }`, `{ "kind": "gpu_mode", "value": "Integrated"|"Hybrid" }`.
+- VPS HTTP API (поверх WireGuard): `GET <base>/status`, `POST <base>/restart` `{ "service": "<whitelisted>" }`.
+
 ### Зарезервированные префиксы для остальных модулей Этапа 4
-- `scan.*` — Модуль 5 (сканы документов);
-- `status.*` / `power.*` — Модуль 8 (телеметрия ноутбука, `asusctl` / `supergfxctl`).
+- `scan.*` — Модуль 5 (сканы документов).
 
 ---
 

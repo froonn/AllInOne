@@ -9,6 +9,7 @@ import org.froonn.all_in_one.feature.metro.di.metroModule
 import org.froonn.all_in_one.feature.notifications.di.notificationsModule
 import org.froonn.all_in_one.feature.remote.di.remoteModule
 import org.froonn.all_in_one.feature.share.di.shareModule
+import org.froonn.all_in_one.feature.status.di.statusModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
@@ -24,6 +25,7 @@ class AllInOneApp : Application() {
                 shareModule,
                 notificationsModule,
                 remoteModule,
+                statusModule,
                 bridgeModule,
                 appModule,
             )

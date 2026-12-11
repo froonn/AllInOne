@@ -126,12 +126,12 @@
   - **Двусторонняя синхронизация «Не беспокоить» (DND / Focus):** `NotificationManager` (`ACCESS_NOTIFICATION_POLICY`) ↔ ПК по `dnd.state` / `dnd.ack` с `source_device`, `timestamp` и анти-петлевым дебаунсом `2 с`;
   - **Пересылка SMS с 2FA-кодами:** `OtpCodeExtractor` фильтрует входящие SMS/уведомления банков и сервисов (RU/BE/EN, 4–8 цифр с отсечением дат, сумм, телефонов и масок карт + дедупликация 30 с) → шлёт `notify.otp` на ПК.
 
-- [ ] **Модуль 8 — Статус и мониторинг (`feature/status`):**
-  - **Мониторинг ноутбука с S24:** демон на ПК (`allinone-agent`) шлёт по `WSS /ws` батарею (`/sys/class/power_supply`), температуру CPU, обороты вентиляторов, профиль `asusctl` и режим GPU (`supergfxctl`); на macOS — `pmset` / `IOKit`;
-  - **Удалённое управление питанием:** с S24 переключать `Quiet / Balanced / Performance` (`asusctl profile set`), лимит заряда `80%` (`asusctl battery limit 80`) и режим GPU `Integrated / Hybrid`; команды из белого списка, без произвольного shell;
-  - **Уведомления «ноутбук разряжается» / «S24 заряжен»:** пороги (например, ноутбук `< 20%` без зарядки, S24 `≥ 80%`) срабатывают на любом из двух устройств, с гистерезисом против повторных сигналов;
-  - **Состояние VPS:** статус WireGuard-туннеля, uptime, место на диске и загрузка; кнопка перезапуска сервисов (`systemctl restart` из белого списка) через SSH-ключ или маленький API на VPS поверх WireGuard;
-  - виджет Glance «Статус» и плитка Quick Settings; кэш последнего состояния на случай, когда ПК недоступен.
+- [x] **Модуль 8 — Статус и мониторинг (`feature/status`):**
+  - **Мониторинг ноутбука с S24:** `StatusWsHandler` принимает по `WSS /ws` `status.telemetry` (батарея, температура CPU, обороты кулера, профиль `asusctl`, режим GPU `supergfxctl`, лимит заряда) и кэширует в DataStore;
+  - **Удалённое управление питанием:** с S24 переключение `Quiet / Balanced / Performance`, лимит заряда `60% / 80% / 100%` и режим GPU `Integrated / Hybrid` (`power.command` строго из белого списка);
+  - **Уведомления «ноутбук разряжается» / «S24 заряжен»:** настраиваемые пороги + `BatteryAlertEvaluator` с гистерезисом ±5% и уведомлением на S24;
+  - **Состояние VPS:** `OkHttpVpsApiClient` опрашивает API поверх WireGuard (`/status`, `/restart` строго по белому списку сервисов);
+  - Glance-виджет «Статус» (`StatusAppWidget`), Quick Settings Tile переключения профиля (`StatusProfileTileService`) и широкая карточка (`HubCardSize.WIDE`) на хабе.
 
 - [ ] **Модуль 9 — Синхронизация папок с Google Drive (`feature/drivesync`):**
   *Автономный модуль (не зависит от Ktor-моста и `WSS /ws`): свой лёгкий аналог `DriveSync` / `FolderSync` без рекламы, лимитов на число папок и без root — в первую очередь для локального хранилища заметок Obsidian (`/storage/emulated/0/Documents/ObsidianNotes`) в паре с `rclone bisync` на ПК (Linux / macOS).*
