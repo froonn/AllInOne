@@ -145,6 +145,13 @@
 - `clipboard.ack` (ответ на `clipboard.push`): `{ "reply_to": "<envelope_id>", "applied": true }`.
 - `clipboard.request` (ПК → S24): запрос последнего известного текста буфера (S24 отвечает `clipboard.push` с полем `reply_to`).
 
+### Модуль 6 — Пульт ПК и «Найти телефон» (`remote.*`, `/api/ring`)
+- `remote.command` (S24 → ПК): `{ "action": "<whitelisted_action>" }` — разрешённые действия: `slide_next`, `slide_prev`, `slide_start`, `slide_escape`, `media_play_pause`, `media_next`, `media_prev`, `volume_up`, `volume_down`, `volume_mute`, `lock_screen`.
+- `remote.ring` (ПК → S24): `{ "action": "start" | "stop", "duration_sec": 30 }` → ответ `remote.ring_ack`: `{ "reply_to": "<envelope_id>", "ringing": true | false }`.
+- Авторизованный REST (`Authorization: Bearer <token>`):
+  - `POST /api/ring?duration=30` (или `?action=stop`) → `{ "ok": true, "ringing": true, "duration_sec": 30 }`;
+  - `DELETE /api/ring` → `{ "ok": true, "ringing": false }`.
+
 ### Модуль 7 — Звонки, 2FA-коды и DND (`notify.*`, `dnd.*`)
 - `notify.call` (S24 → ПК): `{ "state": "ringing" | "answered" | "ended", "caller": "Анна", "app": "Telegram", "pause_media": true }`.
 - `notify.otp` (S24 → ПК): `{ "code": "482910", "sender": "Alfa-Bank", "package": "com.samsung.android.messaging", "snippet": "..." }`.
@@ -153,7 +160,6 @@
 
 ### Зарезервированные префиксы для остальных модулей Этапа 4
 - `scan.*` — Модуль 5 (сканы документов);
-- `remote.*` — Модуль 6 (презентации, медиа, блокировка, «Найти телефон»);
 - `status.*` / `power.*` — Модуль 8 (телеметрия ноутбука, `asusctl` / `supergfxctl`).
 
 ---

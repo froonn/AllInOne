@@ -1,0 +1,41 @@
+<resources>
+    <string name="remote_feature_title">PC Remote</string>
+    <string name="remote_screen_title">PC Remote &amp; Find Phone</string>
+
+    <string name="remote_hub_ringing">Ringing…</string>
+    <string name="remote_hub_tap_stop">Tap to stop alarm</string>
+    <string name="remote_hub_ready">Ready</string>
+    <string name="remote_hub_idle">Slides · Media</string>
+    <string name="remote_hub_subtitle">Lock PC &amp; Find Phone</string>
+    <string name="remote_no_pc">No PC</string>
+
+    <string name="remote_section_slides">Presentations</string>
+    <string name="remote_slide_prev">Prev</string>
+    <string name="remote_slide_next">Next slide</string>
+    <string name="remote_slide_start">Start (F5)</string>
+    <string name="remote_slide_esc">Exit (Esc)</string>
+
+    <string name="remote_section_media">Media &amp; volume</string>
+    <string name="remote_media_prev_cd">Previous track</string>
+    <string name="remote_media_play_cd">Play or pause</string>
+    <string name="remote_media_next_cd">Next track</string>
+    <string name="remote_vol_mute_cd">Mute</string>
+    <string name="remote_vol_down_cd">Volume down</string>
+    <string name="remote_vol_up_cd">Volume up</string>
+
+    <string name="remote_section_system">System &amp; Find Phone</string>
+    <string name="remote_lock_pc_btn">Lock laptop screen</string>
+    <string name="remote_find_phone_title">Find My Phone (/api/ring)</string>
+    <string name="remote_find_phone_subtitle">Plays loud alarm over silent mode when triggered from PC</string>
+    <string name="remote_find_test_btn">Test</string>
+    <string name="remote_find_stop_btn">Stop</string>
+    <string name="remote_find_ringing_banner">Find My Phone alarm is ringing</string>
+
+    <string name="remote_find_channel_name">Find My Phone alarm</string>
+    <string name="remote_find_notif_title">Finding Galaxy S24</string>
+    <string name="remote_find_notif_body">Tap to stop the loud alarm</string>
+
+    <string name="remote_msg_locked">Lock screen command sent</string>
+    <string name="remote_msg_bridge_off">Start the Bridge server first</string>
+    <string name="remote_msg_no_peers">No desktop companion connected</string>
+</resources>

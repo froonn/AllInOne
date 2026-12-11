@@ -1,0 +1,41 @@
+<resources>
+    <string name="remote_feature_title">Пульт ПК</string>
+    <string name="remote_screen_title">Пульт ПК и «Найти телефон»</string>
+
+    <string name="remote_hub_ringing">Звонит…</string>
+    <string name="remote_hub_tap_stop">Нажмите, чтобы выключить</string>
+    <string name="remote_hub_ready">Готов</string>
+    <string name="remote_hub_idle">Слайды · Звук</string>
+    <string name="remote_hub_subtitle">Блокировка и поиск S24</string>
+    <string name="remote_no_pc">Нет ПК</string>
+
+    <string name="remote_section_slides">Презентации</string>
+    <string name="remote_slide_prev">Назад</string>
+    <string name="remote_slide_next">Следующий</string>
+    <string name="remote_slide_start">Старт (F5)</string>
+    <string name="remote_slide_esc">Выход (Esc)</string>
+
+    <string name="remote_section_media">Медиа и громкость</string>
+    <string name="remote_media_prev_cd">Предыдущий трек</string>
+    <string name="remote_media_play_cd">Пауза / Воспроизведение</string>
+    <string name="remote_media_next_cd">Следующий трек</string>
+    <string name="remote_vol_mute_cd">Без звука</string>
+    <string name="remote_vol_down_cd">Тише</string>
+    <string name="remote_vol_up_cd">Громче</string>
+
+    <string name="remote_section_system">Система и «Найти телефон»</string>
+    <string name="remote_lock_pc_btn">Заблокировать экран ноутбука</string>
+    <string name="remote_find_phone_title">Найти телефон (/api/ring)</string>
+    <string name="remote_find_phone_subtitle">Громкий сигнал поверх беззвучного режима по команде с ПК</string>
+    <string name="remote_find_test_btn">Тест</string>
+    <string name="remote_find_stop_btn">Стоп</string>
+    <string name="remote_find_ringing_banner">Включён сигнал «Найти телефон»</string>
+
+    <string name="remote_find_channel_name">Сигнал «Найти телефон»</string>
+    <string name="remote_find_notif_title">Поиск Galaxy S24</string>
+    <string name="remote_find_notif_body">Нажмите, чтобы остановить громкий сигнал</string>
+
+    <string name="remote_msg_locked">Команда блокировки экрана отправлена</string>
+    <string name="remote_msg_bridge_off">Сначала включите сервер моста</string>
+    <string name="remote_msg_no_peers">Нет подключённых ПК</string>
+</resources>
