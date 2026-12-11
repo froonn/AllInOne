@@ -79,6 +79,13 @@ class SettingsViewModelTest {
             assertEquals(AppLanguage.ENGLISH, updated.currentLanguage)
             assertEquals(AppLanguage.ENGLISH, localeManager.current)
 
+            viewModel.setAppLanguage(AppLanguage.POLISH)
+            advanceUntilIdle()
+            val polishUpdated = awaitItem()
+            assertEquals(AppLanguage.POLISH, polishUpdated.currentLanguage)
+            assertEquals(AppLanguage.POLISH, localeManager.current)
+            assertEquals(AppLanguage.POLISH, AppLanguage.fromTag("pl-PL"))
+
             inspector.granted += SystemPermissionId.MANAGE_EXTERNAL_STORAGE
             viewModel.refreshSystemState()
             advanceUntilIdle()

@@ -1,0 +1,37 @@
+<resources>
+    <string name="notif_feature_title">Połączenia i DND</string>
+    <string name="notif_screen_title">Połączenia, 2FA i DND</string>
+    <string name="notif_listener_label">AllInOne — połączenia i 2FA</string>
+
+    <string name="notif_hub_active">Synchronizacja aktywna</string>
+    <string name="notif_hub_standby">Gotowość</string>
+    <string name="notif_hub_off">Wyłączone</string>
+    <string name="notif_hub_subtitle_all_off">Włącz połączenia, 2FA lub DND</string>
+
+    <string name="notif_section_permissions">Wymagane uprawnienia</string>
+    <string name="notif_perm_listener_title">Dostęp do powiadomień</string>
+    <string name="notif_perm_listener_subtitle">Wymagany do wykrywania połączeń (Telefon, Telegram, WhatsApp) i kodów SMS 2FA</string>
+    <string name="notif_perm_dnd_title">Dostęp do „Nie przeszkadzać”</string>
+    <string name="notif_perm_dnd_subtitle">Wymagany do dwukierunkowej synchronizacji DND z laptopem</string>
+    <string name="notif_perm_grant">Przyznaj</string>
+
+    <string name="notif_section_calls">Połączenia przychodzące</string>
+    <string name="notif_calls_forward_title">Powiadamiaj PC o połączeniach</string>
+    <string name="notif_calls_forward_subtitle">Przekazuj połączenia telefoniczne, Telegram i WhatsApp przez WSS</string>
+    <string name="notif_calls_pause_media_title">Auto-pauza mediów na PC</string>
+    <string name="notif_calls_pause_media_subtitle">Poproś klienta na laptopie o wstrzymanie odtwarzania podczas rozmowy</string>
+
+    <string name="notif_section_otp">Jednorazowe kody 2FA</string>
+    <string name="notif_otp_forward_title">Przekazuj kody 2FA / OTP na PC</string>
+    <string name="notif_otp_forward_subtitle">Wyodrębniaj 4–8-cyfrowe kody weryfikacyjne z SMS i aplikacji bankowych</string>
+
+    <string name="notif_section_dnd">Nie przeszkadzać (DND)</string>
+    <string name="notif_dnd_sync_title">Dwukierunkowa synchronizacja DND</string>
+    <string name="notif_dnd_sync_subtitle">Synchronizuj S24 oraz GNOME / macOS Focus z ochroną przed pętlą</string>
+    <string name="notif_dnd_current_title">Nie przeszkadzać na S24</string>
+    <string name="notif_dnd_current_subtitle">Przełącz lokalny tryb DND i zsynchronizuj z podłączonym PC</string>
+
+    <string name="notif_section_log">Ostatnie zdarzenia</string>
+    <string name="notif_clear_log">Wyczyść</string>
+    <string name="notif_log_empty">Tutaj pojawią się przekazane połączenia, kody 2FA i zmiany trybu DND.</string>
+</resources>

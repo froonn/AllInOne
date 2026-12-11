@@ -1,0 +1,66 @@
+<resources>
+    <string name="share_feature_title">Szybkie wysyłanie</string>
+    <string name="share_screen_title">Wysyłanie i gość QR</string>
+    <string name="share_target_label">Wyślij przez AllInOne</string>
+    <string name="share_target_title">Wyślij przez AllInOne</string>
+    <string name="share_close_cd">Zamknij</string>
+
+    <string name="share_hub_guest_active">Link gościa aktywny</string>
+    <string name="share_hub_ready">Gotowy do wysyłania</string>
+    <string name="share_hub_idle">Wyślij / QR</string>
+    <string name="share_hub_subtitle_idle">Pliki, linki i gość QR</string>
+
+    <string name="share_card_title">Wyślij na mój PC</string>
+    <string name="share_bridge_off">Most wył.</string>
+    <string name="share_no_pc">Brak PC</string>
+    <string name="share_pick_files_pc_btn">Wybierz zdjęcia lub pliki dla PC</string>
+    <string name="share_url_draft_hint">Link lub tekst do otwarcia na PC…</string>
+    <string name="share_send_link_btn">Wyślij</string>
+
+    <string name="share_payload_header">Gotowe do wysłania</string>
+    <string name="share_empty_payload">Nic nie wybrano do wysłania</string>
+    <string name="share_send_my_pc_btn">Wyślij na mój PC</string>
+    <string name="share_guest_qr_btn">Tymczasowy link + QR (obcy PC)</string>
+    <string name="share_done_btn">Gotowe</string>
+
+    <string name="share_section_guest">Obcy PC (jednorazowy QR)</string>
+    <string name="share_guest_description">Utwórz tymczasową stronę HTTPS z jednorazowym tokenem, aby dowolna przeglądarka mogła pobrać lub wysłać pliki bez instalowania oprogramowania.</string>
+    <string name="share_guest_pick_files_btn">Udostępnij pliki przez QR</string>
+    <string name="share_guest_receive_only_btn">Odbierz przez QR</string>
+    <string name="share_guest_active_title">Tymczasowy link aktywny</string>
+    <string name="share_guest_counters">Pobrania: %1$d · Wysłane: %2$d</string>
+    <string name="share_copy_url_btn">Kopiuj URL</string>
+    <string name="share_guest_close_btn">Unieważnij link</string>
+
+    <string name="share_section_settings">Ustawienia przesyłania</string>
+    <string name="share_setting_heic_title">Konwertuj HEIC na JPG</string>
+    <string name="share_setting_heic_subtitle">Konwertuj zdjęcia HEIC z Galaxy S24 na JPG przed wysłaniem</string>
+    <string name="share_setting_link_action_title">Po wysłaniu linku na PC</string>
+    <string name="share_link_action_open">Otwórz w przeglądarce</string>
+    <string name="share_link_action_copy">Kopiuj do schowka</string>
+    <string name="share_setting_guest_upload_title">Zezwól gościowi na wysyłanie</string>
+    <string name="share_setting_guest_upload_subtitle">Pozwól przeglądarce gościa przesyłać pliki do Downloads/AllInOne</string>
+    <string name="share_setting_guest_ttl_title">Czas ważności linku gościa</string>
+    <string name="share_ttl_minutes">%1$d min</string>
+
+    <string name="share_section_history">Ostatnie transfery</string>
+    <string name="share_clear_history">Wyczyść</string>
+    <string name="share_history_empty">Tutaj pojawią się wysłane linki, pliki i transfery gości.</string>
+    <string name="share_status_sent">Wysłano</string>
+    <string name="share_status_delivered">Zapisano na PC</string>
+    <string name="share_status_guest">Gość QR</string>
+    <string name="share_status_received">Odebrano</string>
+
+    <string name="share_msg_sent_pc">Wysłano elementów: %1$d (PC: %2$d)</string>
+    <string name="share_msg_guest_started">Utworzono jednorazowy link gościa</string>
+    <string name="share_msg_url_copied">Skopiowano URL gościa</string>
+    <string name="share_msg_bridge_off">Najpierw włącz serwer mostu</string>
+    <string name="share_msg_no_peers">Brak podłączonego klienta PC</string>
+
+    <plurals name="share_files_count">
+        <item quantity="one">%d plik</item>
+        <item quantity="few">%d pliki</item>
+        <item quantity="many">%d plików</item>
+        <item quantity="other">%d plików</item>
+    </plurals>
+</resources>

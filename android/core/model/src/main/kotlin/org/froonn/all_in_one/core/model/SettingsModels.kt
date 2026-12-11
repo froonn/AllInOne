@@ -10,6 +10,7 @@ enum class AppLanguage(val languageTag: String?) {
     SYSTEM(null),
     RUSSIAN("ru"),
     BELARUSIAN("be"),
+    POLISH("pl"),
     ENGLISH("en");
 
     companion object {
@@ -17,6 +18,7 @@ enum class AppLanguage(val languageTag: String?) {
             tag.isNullOrBlank() -> SYSTEM
             tag.startsWith("ru", ignoreCase = true) -> RUSSIAN
             tag.startsWith("be", ignoreCase = true) -> BELARUSIAN
+            tag.startsWith("pl", ignoreCase = true) -> POLISH
             tag.startsWith("en", ignoreCase = true) -> ENGLISH
             else -> SYSTEM
         }

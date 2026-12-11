@@ -1,0 +1,50 @@
+<resources>
+    <string name="clipboard_feature_title">Schowek</string>
+    <string name="clipboard_screen_title">Wspólny schowek</string>
+    <string name="clipboard_quick_send_cd">Wyślij schowek na PC</string>
+
+    <string name="clipboard_hub_bridge_off">Most wył.</string>
+    <string name="clipboard_hub_start_bridge">Włącz Most, aby synchronizować</string>
+    <string name="clipboard_hub_waiting">Oczekiwanie na PC</string>
+    <string name="clipboard_hub_no_peers">Brak PC online</string>
+    <string name="clipboard_hub_ready">Gotowy do synchronizacji</string>
+    <string name="clipboard_status_connected">Online · %1$s</string>
+
+    <string name="clipboard_hero_title">Synchronizacja z PC</string>
+    <string name="clipboard_send_current_btn">Wyślij schowek S24 na PC</string>
+    <string name="clipboard_draft_hint">Wpisz lub wklej tekst, link albo kod 2FA…</string>
+    <string name="clipboard_sensitive_chip">Wrażliwe</string>
+    <string name="clipboard_send_text_btn">Wyślij</string>
+
+    <string name="clipboard_section_settings">Ustawienia synchronizacji</string>
+    <string name="clipboard_setting_auto_apply_title">Auto-kopiowanie z PC</string>
+    <string name="clipboard_setting_auto_apply_subtitle">Automatycznie wstawiaj przychodzący tekst z PC do schowka S24</string>
+    <string name="clipboard_setting_auto_push_title">Auto-wysyłanie po otwarciu</string>
+    <string name="clipboard_setting_auto_push_subtitle">Wysyłaj nowy tekst ze schowka S24 po powrocie na ten ekran</string>
+    <string name="clipboard_setting_history_title">Zapisuj historię</string>
+    <string name="clipboard_setting_history_subtitle">Przechowuj lokalnie do 30 ostatnich wpisów</string>
+
+    <string name="clipboard_section_history">Ostatnie synchronizacje</string>
+    <string name="clipboard_clear_history">Wyczyść</string>
+    <string name="clipboard_history_empty">Tutaj pojawią się zsynchronizowane teksty, linki i kody 2FA.</string>
+    <string name="clipboard_dir_to_pc">Wysłano do %1$s</string>
+    <string name="clipboard_dir_from_pc">Od %1$s</string>
+    <string name="clipboard_copy_cd">Kopiuj na S24</string>
+    <string name="clipboard_resend_cd">Wyślij ponownie na PC</string>
+    <string name="clipboard_delete_cd">Usuń wpis</string>
+
+    <string name="clipboard_msg_copied">Skopiowano do schowka S24</string>
+    <string name="clipboard_msg_sent">Wysłano do %1$d PC</string>
+    <string name="clipboard_msg_image_sent">Obraz (%1$s) wysłano do schowka PC</string>
+    <string name="clipboard_msg_empty">Schowek jest pusty</string>
+    <string name="clipboard_msg_too_large">Element w schowku przekracza limit rozmiaru</string>
+    <string name="clipboard_msg_bridge_off">Najpierw włącz serwer mostu</string>
+    <string name="clipboard_msg_no_peers">Brak podłączonego klienta PC</string>
+
+    <plurals name="clipboard_history_count">
+        <item quantity="one">%d element w historii</item>
+        <item quantity="few">%d elementy w historii</item>
+        <item quantity="many">%d elementów w historii</item>
+        <item quantity="other">%d elementów w historii</item>
+    </plurals>
+</resources>

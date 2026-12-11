@@ -1,0 +1,84 @@
+<resources>
+    <string name="metro_widget_label">Bilet metra</string>
+    <string name="metro_widget_description">Pozostałe przejazdy i ważność karty mińskiego metra</string>
+
+    <string name="metro_feature_title">Metro</string>
+    <string name="metro_screen_title">Bilet metra</string>
+    <string name="metro_add_card_cd">Dodaj kartę</string>
+    <string name="metro_refresh_cd">Odśwież saldo</string>
+    <string name="metro_edit_cd">Edytuj kartę</string>
+    <string name="metro_delete_cd">Usuń kartę</string>
+
+    <string name="metro_no_cards">Brak kart</string>
+    <string name="metro_tap_to_add">Dotknij, aby dodać</string>
+    <string name="metro_tap_refresh">Dotknij ↻, aby sprawdzić</string>
+    <string name="metro_status_unchecked">Niesprawdzona</string>
+    <string name="metro_status_not_found">Nie znaleziono</string>
+    <string name="metro_status_low_trips">Mało przejazdów</string>
+    <string name="metro_status_expiring_soon">Wkrótce wygasa</string>
+    <string name="metro_status_expired">Wygasła</string>
+    <string name="metro_status_active">Aktualne</string>
+    <string name="metro_headline_no_data">Brak danych</string>
+    <string name="metro_headline_not_found">Nie znaleziono karty</string>
+    <string name="metro_headline_received">Dane pobrane</string>
+    <string name="metro_headline_active">Aktywna</string>
+    <string name="metro_valid_until_short">do %1$s</string>
+    <string name="metro_valid_until_full">Ważna do %1$s</string>
+    <string name="metro_updated_short">akt. %1$s</string>
+    <string name="metro_updated_full">Zaktualizowano %1$s</string>
+    <string name="metro_time_today">dzisiaj o %1$s</string>
+    <string name="metro_time_yesterday">wczoraj o %1$s</string>
+    <string name="metro_time_date">%1$s o %2$s</string>
+
+    <string name="metro_offline_cached_title">Wyświetlanie pamięci podręcznej offline</string>
+    <string name="metro_offline_failed_title">Nie udało się odświeżyć</string>
+    <string name="metro_ok">OK</string>
+
+    <string name="metro_section_details">Szczegóły karty</string>
+    <string name="metro_section_background">Tło i powiadomienia</string>
+    <string name="metro_api_language_label">Język odpowiedzi metropoliten.by</string>
+    <string name="metro_auto_refresh_label">Automatyczne odświeżanie w tle</string>
+    <string name="metro_low_threshold_label">Przypomnij, gdy zostanie przejazdów</string>
+    <string name="metro_low_days_label">Przypomnij przed wygaśnięciem</string>
+    <string name="metro_multi_threshold_hint">Wybierz kilka, aby dostawać przypomnienie przy każdym progu</string>
+    <string name="metro_option_off">Wył.</string>
+    <string name="metro_option_hours">%1$d godz.</string>
+    <string name="metro_option_lte">≤ %1$d</string>
+    <string name="metro_option_days_lte">≤ %1$d d.</string>
+
+    <string name="metro_empty_title">Dodaj kartę mińskiego metra</string>
+    <string name="metro_empty_body">Wpisz 16 cyfr z karty — pozostałe przejazdy i data ważności zapisują się offline, aby sprawdzać je w metrze.</string>
+    <string name="metro_empty_cta">Dodaj kartę</string>
+
+    <string name="metro_editor_title_new">Nowa karta metra</string>
+    <string name="metro_editor_title_edit">Edytuj kartę metra</string>
+    <string name="metro_editor_name_label">Nazwa (np. Główna karta)</string>
+    <string name="metro_editor_number_label">Numer karty</string>
+    <string name="metro_editor_cancel">Anuluj</string>
+    <string name="metro_editor_save">Zapisz</string>
+
+    <string name="metro_widget_add_card">Dodaj kartę</string>
+    <string name="metro_widget_tap_refresh">Dotknij ↻</string>
+
+    <string name="metro_notif_channel_name">Bilet metra</string>
+    <string name="metro_notif_channel_desc">Przypomnienia, gdy na karcie mińskiego metra zostanie mało przejazdów</string>
+    <string name="metro_notif_title">Bilet metra „%1$s”</string>
+    <string name="metro_notif_body">Pozostało: %1$s%2$s</string>
+    <string name="metro_notif_expiring_today">Wygasa dzisiaj (%1$s)</string>
+    <string name="metro_notif_expiring_days">Wygasa za %1$s (do %2$s)</string>
+    <string name="metro_notif_expired">Bilet wygasł (%1$s)</string>
+
+    <plurals name="metro_trips_count">
+        <item quantity="one">%d przejazd</item>
+        <item quantity="few">%d przejazdy</item>
+        <item quantity="many">%d przejazdów</item>
+        <item quantity="other">%d przejazdów</item>
+    </plurals>
+
+    <plurals name="metro_days_count">
+        <item quantity="one">%d dzień</item>
+        <item quantity="few">%d dni</item>
+        <item quantity="many">%d dni</item>
+        <item quantity="other">%d dni</item>
+    </plurals>
+</resources>

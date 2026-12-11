@@ -173,6 +173,7 @@ private fun currentLanguageDisplayName(language: AppLanguage): String = when (la
     AppLanguage.SYSTEM -> stringResource(R.string.settings_language_system)
     AppLanguage.RUSSIAN -> stringResource(R.string.settings_language_ru)
     AppLanguage.BELARUSIAN -> stringResource(R.string.settings_language_be)
+    AppLanguage.POLISH -> stringResource(R.string.settings_language_pl)
     AppLanguage.ENGLISH -> stringResource(R.string.settings_language_en)
 }
 

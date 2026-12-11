@@ -77,6 +77,11 @@ fun LanguageScreen(
             nativeTitle = stringResource(R.string.settings_language_be),
             localizedSubtitle = stringResource(R.string.settings_language_be_desc),
         ),
+        LanguageOption(
+            language = AppLanguage.POLISH,
+            nativeTitle = stringResource(R.string.settings_language_pl),
+            localizedSubtitle = stringResource(R.string.settings_language_pl_desc),
+        ),
     )
 
     AllInOneScaffold(

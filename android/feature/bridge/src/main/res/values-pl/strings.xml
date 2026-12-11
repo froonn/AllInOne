@@ -1,0 +1,74 @@
+<resources>
+    <string name="bridge_tile_label">Most AllInOne</string>
+    <string name="bridge_tile_on">Aktywny · :%1$d</string>
+    <string name="bridge_tile_off">Wył.</string>
+
+    <string name="bridge_feature_title">Most</string>
+    <string name="bridge_screen_title">Most i dysk</string>
+    <string name="bridge_qr_cd">Pokaż kod QR parowania</string>
+    <string name="bridge_copy_cd">Kopiuj</string>
+    <string name="bridge_refresh_net_cd">Odśwież adresy sieciowe</string>
+    <string name="bridge_toggle_cd">Przełącz serwer mostu</string>
+
+    <string name="bridge_status_running">Działa</string>
+    <string name="bridge_status_stopped">Wył.</string>
+    <string name="bridge_card_title">Most sieciowy</string>
+    <string name="bridge_card_subtitle_on">Port %1$d · TLS 1.3 · podłączono: %2$d</string>
+    <string name="bridge_card_subtitle_off">Port %1$d · TLS 1.3 · Serwer zatrzymany</string>
+
+    <string name="bridge_section_addresses">Adresy sieciowe</string>
+    <string name="bridge_no_local_ip">Brak aktywnego IP Wi-Fi lub hotspotu</string>
+    <string name="bridge_iface_wifi">Wi-Fi (%1$s)</string>
+    <string name="bridge_iface_hotspot">Hotspot (%1$s)</string>
+    <string name="bridge_iface_usb">Tethering USB (%1$s)</string>
+    <string name="bridge_iface_wg">WireGuard</string>
+    <string name="bridge_iface_other">Interfejs (%1$s)</string>
+    <string name="bridge_mdns_label">Wykrywanie mDNS</string>
+    <string name="bridge_wg_ip_not_detected">Nie wykryto</string>
+    <string name="bridge_wg_manual_hint">Ręczne IP WireGuard (opcjonalnie)</string>
+
+    <string name="bridge_section_peers">Podłączone urządzenia</string>
+    <string name="bridge_no_peers">Oczekiwanie na połączenie z PC przez USB, Wi-Fi lub WireGuard</string>
+
+    <string name="bridge_section_security">Bezpieczeństwo i parowanie</string>
+    <string name="bridge_policy_label">Polityka dostępu</string>
+    <string name="bridge_policy_lan_wg">LAN + WireGuard</string>
+    <string name="bridge_policy_wg_only">Tylko WireGuard</string>
+    <string name="bridge_pair_pc_title">Sparuj PC (kod QR)</string>
+    <string name="bridge_pair_pc_subtitle">QR i JSON z tokenem oraz odciskiem SHA-256</string>
+    <string name="bridge_fingerprint_title">Odcisk certyfikatu TLS</string>
+
+    <string name="bridge_qr_sheet_title">Sparuj klienta na PC</string>
+    <string name="bridge_qr_sheet_hint">Zeskanuj lub wklej JSON w kliencie Fedora GNOME albo macOS. Chroń token przed osobami trzecimi.</string>
+    <string name="bridge_qr_copy_json">Kopiuj JSON</string>
+    <string name="bridge_qr_rotate_token">Nowy token</string>
+    <string name="bridge_qr_regen_cert">Nowy certyfikat TLS</string>
+    <string name="bridge_copied_snackbar">Skopiowano do schowka</string>
+    <string name="bridge_token_rotated_snackbar">Wygenerowano nowy token Bearer</string>
+    <string name="bridge_cert_regenerated_snackbar">Wygenerowano nowy certyfikat TLS</string>
+
+    <string name="bridge_section_webdav">Dysk sieciowy (WebDAV)</string>
+    <string name="bridge_webdav_perm_title">Wymagany dostęp do wszystkich plików</string>
+    <string name="bridge_webdav_perm_subtitle">Przyznaj dostęp do pamięci, aby PC mógł montować pliki przez WebDAV</string>
+    <string name="bridge_webdav_perm_action">Przyznaj</string>
+    <string name="bridge_webdav_enable_title">Włącz WebDAV</string>
+    <string name="bridge_webdav_enable_subtitle">Strumieniowe montowanie /dav/ przez TLS 1.3</string>
+    <string name="bridge_webdav_root_title">Udostępniany folder</string>
+    <string name="bridge_webdav_root_sheet_title">Wybierz udostępniany folder</string>
+    <string name="bridge_webdav_root_internal">Pamięć wewnętrzna</string>
+    <string name="bridge_webdav_root_download">Download</string>
+    <string name="bridge_webdav_root_dcim">DCIM (Zdjęcia)</string>
+    <string name="bridge_webdav_root_documents">Dokumenty</string>
+    <string name="bridge_webdav_root_custom">Własny folder</string>
+    <string name="bridge_webdav_root_custom_hint">Własna ścieżka bezwzględna</string>
+    <string name="bridge_webdav_root_apply">Zastosuj ścieżkę</string>
+    <string name="bridge_webdav_macos_filter_title">Filtruj metadane macOS</string>
+    <string name="bridge_webdav_macos_filter_subtitle">Trzymaj .DS_Store i ._* w RAM, blokuj .Spotlight/.Trashes</string>
+
+    <string name="bridge_notif_channel_name">Serwer mostu</string>
+    <string name="bridge_notif_channel_desc">Stały status działania mostu AllInOne HTTPS/WebSocket</string>
+    <string name="bridge_notif_title">Most AllInOne aktywny</string>
+    <string name="bridge_notif_text">TLS 1.3 na porcie %1$d · podłączono: %2$d</string>
+    <string name="bridge_notif_text_webdav">TLS 1.3 :%1$d · WebDAV wł. · podłączono: %2$d</string>
+    <string name="bridge_notif_stop">Zatrzymaj</string>
+</resources>

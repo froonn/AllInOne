@@ -1,0 +1,42 @@
+<resources>
+    <string name="remote_feature_title">Pilot PC</string>
+    <string name="remote_screen_title">Pilot PC i Znajdź telefon</string>
+
+    <string name="remote_hub_ringing">Dzwoni…</string>
+    <string name="remote_hub_tap_stop">Dotknij, aby wyłączyć alarm</string>
+    <string name="remote_hub_ready">Gotowy</string>
+    <string name="remote_hub_idle">Slajdy · Media</string>
+    <string name="remote_hub_subtitle">Blokada PC i Znajdź telefon</string>
+    <string name="remote_no_pc">Brak PC</string>
+
+    <string name="remote_section_slides">Prezentacje</string>
+    <string name="remote_slide_prev">Poprz.</string>
+    <string name="remote_slide_next">Następny slajd</string>
+    <string name="remote_slide_start">F5</string>
+    <string name="remote_slide_start_ctrl_f5">Ctrl+F5</string>
+    <string name="remote_slide_esc">Esc</string>
+
+    <string name="remote_section_media">Media i głośność</string>
+    <string name="remote_media_prev_cd">Poprzedni utwór</string>
+    <string name="remote_media_play_cd">Odtwórz lub wstrzymaj</string>
+    <string name="remote_media_next_cd">Następny utwór</string>
+    <string name="remote_vol_mute_cd">Wycisz</string>
+    <string name="remote_vol_down_cd">Ciszej</string>
+    <string name="remote_vol_up_cd">Głośniej</string>
+
+    <string name="remote_section_system">System i Znajdź telefon</string>
+    <string name="remote_lock_pc_btn">Zablokuj ekran laptopa</string>
+    <string name="remote_find_phone_title">Znajdź telefon (/api/ring)</string>
+    <string name="remote_find_phone_subtitle">Włącza głośny alarm mimo trybu cichego po uruchomieniu z PC</string>
+    <string name="remote_find_test_btn">Test</string>
+    <string name="remote_find_stop_btn">Stop</string>
+    <string name="remote_find_ringing_banner">Alarm „Znajdź telefon” jest aktywny</string>
+
+    <string name="remote_find_channel_name">Alarm „Znajdź telefon”</string>
+    <string name="remote_find_notif_title">Wyszukiwanie Galaxy S24</string>
+    <string name="remote_find_notif_body">Dotknij, aby wyłączyć głośny alarm</string>
+
+    <string name="remote_msg_locked">Wysłano polecenie blokady ekranu</string>
+    <string name="remote_msg_bridge_off">Najpierw włącz serwer mostu</string>
+    <string name="remote_msg_no_peers">Brak podłączonego klienta PC</string>
+</resources>

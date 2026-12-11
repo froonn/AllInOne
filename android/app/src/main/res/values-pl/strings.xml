@@ -1,0 +1,68 @@
+<resources>
+    <string name="app_name">AllInOne</string>
+
+    <!-- Hub -->
+    <string name="hub_settings_cd">Ustawienia</string>
+    <string name="hub_section_tools">Narzędzia</string>
+    <string name="hub_tool_ready">Gotowy</string>
+    <string name="hub_empty_title">Rdzeń gotowy na moduły</string>
+    <string name="hub_empty_body">Nowe narzędzia (Metro, Most i WebDAV, Schowek itp.) rejestrują się jako niezależne wtyczki i pojawiają się tutaj automatycznie.</string>
+    <string name="hub_empty_action">Sprawdź motyw i uprawnienia</string>
+
+    <!-- Bridge Hero Banner -->
+    <string name="bridge_banner_title_unavailable">Most sieciowy</string>
+    <string name="bridge_banner_subtitle_unavailable">TLS 1.3 · WebDAV · WebSocket — wkrótce w Etapie 2</string>
+    <string name="bridge_banner_status_pending">Etap 2</string>
+    <string name="bridge_banner_title_off">Most wyłączony</string>
+    <string name="bridge_banner_subtitle_off">Port %1$d · WebDAV i synchronizacja wstrzymane</string>
+    <string name="bridge_banner_status_off">Wył.</string>
+    <string name="bridge_banner_action_start">Włącz</string>
+    <string name="bridge_banner_action_stop">Wył.</string>
+    <string name="bridge_banner_title_active">Most aktywny</string>
+    <string name="bridge_transport_usb">USB</string>
+    <string name="bridge_transport_wifi">Wi-Fi</string>
+    <string name="bridge_transport_wireguard">WireGuard</string>
+    <string name="bridge_transport_waiting">Oczekiwanie na PC</string>
+    <string name="bridge_latency_ms">%1$d ms</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ustawienia</string>
+    <string name="settings_section_appearance">Wygląd</string>
+    <string name="settings_theme_system">Systemowy</string>
+    <string name="settings_theme_light">Jasny</string>
+    <string name="settings_theme_dark">Ciemny</string>
+    <string name="settings_dynamic_color_title">Kolory dynamiczne</string>
+    <string name="settings_dynamic_color_subtitle">Material You dopasowany do tapety Galaxy S24</string>
+    <string name="settings_amoled_title">Czerń AMOLED</string>
+    <string name="settings_amoled_subtitle">Czysto czarne tło #000000 w ciemnym motywie</string>
+
+    <string name="settings_section_language">Język</string>
+    <string name="settings_language_label">Język aplikacji</string>
+    <string name="settings_language_system">Systemowy</string>
+    <string name="settings_language_system_desc">Zgodnie z językiem urządzenia</string>
+    <string name="settings_language_ru">Русский</string>
+    <string name="settings_language_ru_desc">Rosyjski</string>
+    <string name="settings_language_be">Беларуская</string>
+    <string name="settings_language_be_desc">Białoruski</string>
+    <string name="settings_language_pl">Polski</string>
+    <string name="settings_language_pl_desc">Polski</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_en_desc">Angielski</string>
+
+    <string name="settings_section_hub_modules">Moduły na ekranie głównym</string>
+    <string name="settings_section_permissions">Stan systemu i uprawnienia</string>
+    <string name="settings_permission_granted">Przyznane</string>
+    <string name="settings_permission_open">Otwórz</string>
+
+    <!-- Permissions -->
+    <string name="perm_notifications_title">Powiadomienia</string>
+    <string name="perm_notifications_rationale">Potrzebne dla statusu mostu w tle, przypomnień o bilecie metra oraz przychodzących plików.</string>
+    <string name="perm_battery_title">Praca w tle bez ograniczeń</string>
+    <string name="perm_battery_rationale">Chroni serwer mostu i WebDAV przed zatrzymaniem przez optymalizację baterii One UI.</string>
+    <string name="perm_storage_title">Dostęp do wszystkich plików</string>
+    <string name="perm_storage_rationale">Wymagane przez Moduł 2 (dysk sieciowy WebDAV) do dostępu do Download, DCIM i pamięci S24.</string>
+    <string name="perm_dnd_title">Dostęp do „Nie przeszkadzać”</string>
+    <string name="perm_dnd_rationale">Używane do dwukierunkowej synchronizacji DND / Skupienia między Galaxy S24 a laptopem.</string>
+    <string name="perm_listener_title">Dostęp do powiadomień</string>
+    <string name="perm_listener_rationale">Używane do powiadomień o połączeniach i przekazywania kodów SMS 2FA na laptopa.</string>
+</resources>

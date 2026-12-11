@@ -44,6 +44,8 @@
     <string name="settings_language_ru_desc">Руская</string>
     <string name="settings_language_be">Беларуская</string>
     <string name="settings_language_be_desc">Беларуская</string>
+    <string name="settings_language_pl">Polski</string>
+    <string name="settings_language_pl_desc">Польская</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_en_desc">Англійская</string>
 

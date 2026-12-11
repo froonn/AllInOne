@@ -1,0 +1,60 @@
+<resources>
+    <string name="status_feature_title">Laptop i VPS</string>
+    <string name="status_screen_title">Status i zasilanie</string>
+    <string name="status_refresh_cd">Odśwież status</string>
+
+    <string name="status_widget_label">Status laptopa</string>
+    <string name="status_widget_description">Bateria, temperatura CPU, profil zasilania i czas pracy VPS</string>
+    <string name="status_widget_no_data">Brak telemetrii</string>
+    <string name="status_tile_label">Profil laptopa</string>
+    <string name="status_tile_offline">Offline</string>
+    <string name="status_tile_online">Online</string>
+
+    <string name="status_hub_no_data">Oczekiwanie na PC</string>
+    <string name="status_hub_subtitle_empty">Bateria, asusctl i VPS</string>
+
+    <string name="status_laptop_default_name">Laptop</string>
+    <string name="status_online">Online</string>
+    <string name="status_cached">Z pamięci podręcznej</string>
+    <string name="status_offline">Offline</string>
+    <string name="status_laptop_waiting">Połącz demona laptopa (allinone-agent) przez WSS, aby zobaczyć telemetrię na żywo.</string>
+    <string name="status_metric_battery">Bateria</string>
+    <string name="status_metric_cpu">Temp. CPU</string>
+    <string name="status_metric_fan">Wentylator</string>
+
+    <string name="status_section_power">Zdalne sterowanie zasilaniem</string>
+    <string name="status_power_profile_label">Profil zasilania (asusctl)</string>
+    <string name="status_system_power_mode_label">Tryb systemu (GNOME)</string>
+    <string name="status_sys_mode_saver">Oszczędzanie</string>
+    <string name="status_sys_mode_balanced">Zrównoważony</string>
+    <string name="status_sys_mode_performance">Wydajność</string>
+    <string name="status_charge_limit_label">Limit ładowania baterii</string>
+    <string name="status_gpu_mode_label">Tryb GPU (supergfxctl)</string>
+
+    <string name="status_section_alerts">Alerty baterii</string>
+    <string name="status_alerts_enable_title">Alerty baterii między urządzeniami</string>
+    <string name="status_alerts_enable_subtitle">Powiadamiaj z histerezą ±5%, gdy laptop jest rozładowany lub S24 naładowany</string>
+    <string name="status_laptop_low_label">Ostrzegaj, gdy bateria laptopa jest niska</string>
+    <string name="status_phone_high_label">Ostrzegaj, gdy S24 jest naładowany</string>
+
+    <string name="status_section_vps">VPS przez WireGuard</string>
+    <string name="status_vps_config_cd">Konfiguruj VPS</string>
+    <string name="status_vps_setup_title">Skonfiguruj API statusu VPS</string>
+    <string name="status_vps_setup_subtitle">Dodaj adres punktu końcowego WireGuard, aby monitorować uptime, dysk i usługi</string>
+    <string name="status_vps_uptime">Uptime</string>
+    <string name="status_vps_load">Obciążenie</string>
+    <string name="status_vps_disk">Dysk</string>
+    <string name="status_vps_restart_cd">Uruchom usługę ponownie</string>
+    <string name="status_vps_sheet_title">Punkt końcowy monitoringu VPS</string>
+    <string name="status_vps_url_hint">Bazowy URL (np. http://10.8.0.1:9100)</string>
+    <string name="status_vps_token_hint">Token Bearer (opcjonalnie)</string>
+    <string name="status_vps_save">Zapisz</string>
+
+    <string name="status_notif_channel_name">Alerty baterii urządzeń</string>
+    <string name="status_notif_laptop_low_title">Niski poziom baterii: %1$s</string>
+    <string name="status_notif_laptop_low_body">Pozostało baterii: %1$d%%</string>
+
+    <string name="status_msg_command_sent">Wysłano polecenie zasilania na laptopa</string>
+    <string name="status_msg_laptop_offline">Laptop nie jest połączony</string>
+    <string name="status_msg_restarted">Uruchomiono ponownie: %1$s</string>
+</resources>
