@@ -12,7 +12,6 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import org.froonn.all_in_one.core.common.AppResult
 import org.froonn.all_in_one.feature.metro.data.MetroRepository
-import org.froonn.all_in_one.feature.metro.model.MetroCardAlert
 import org.froonn.all_in_one.feature.metro.model.MetroExpiryCalculator
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -70,16 +69,16 @@ class MetroSyncWorker(
         for (card in state.cards) {
             val alert = MetroExpiryCalculator.evaluateAlert(
                 cache = card.cache,
-                lowTripsThreshold = state.lowTripsThreshold,
-                lowDaysThreshold = state.lowDaysThreshold,
+                lowTripsThresholds = state.effectiveTripThresholds,
+                lowDaysThresholds = state.effectiveDayThresholds,
             )
-            val token = when (alert) {
-                MetroCardAlert.None -> null
-                is MetroCardAlert.LowTrips -> "trips_${alert.remainingTrips}_${alert.validUntil.orEmpty()}"
-                is MetroCardAlert.ExpiringSoon -> "days_${alert.daysLeft}_${alert.validUntil}"
-                is MetroCardAlert.Expired -> "expired_${alert.validUntil}"
-            }
-            if (token != null && state.lastNotifiedTokens[card.id] != token) {
+            val token = MetroExpiryCalculator.notificationToken(alert)
+            if (token == null) {
+                // Reset notification history once the pass is topped up / healthy again
+                if (card.id in state.lastNotifiedTokens) {
+                    repository.clearNotified(card.id)
+                }
+            } else if (state.lastNotifiedTokens[card.id] != token) {
                 notifier.notifyAlert(card, alert)
                 repository.markNotified(card.id, token)
             }

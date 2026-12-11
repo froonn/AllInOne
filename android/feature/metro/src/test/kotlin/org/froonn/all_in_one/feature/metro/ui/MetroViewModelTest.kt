@@ -83,8 +83,14 @@ class MetroViewModelTest {
             assertEquals(15, afterFail.cards.single().cache?.remainingTrips)
 
             viewModel.setAutoRefreshIntervalHours(12)
+            viewModel.toggleLowTripsThreshold(3)
             advanceUntilIdle()
             assertEquals(listOf(12), scheduledIntervals)
+            assertEquals(listOf(5, 3, 1), repo.latestState.effectiveTripThresholds)
+
+            viewModel.clearLowTripsThresholds()
+            advanceUntilIdle()
+            assertEquals(emptyList<Int>(), repo.latestState.effectiveTripThresholds)
 
             cancelAndIgnoreRemainingEvents()
         }
@@ -94,6 +100,7 @@ class MetroViewModelTest {
 private class FakeMetroRepository : MetroRepository {
     private val mutableState = MutableStateFlow(MetroStorageState())
     override val state: Flow<MetroStorageState> = mutableState.asStateFlow()
+    val latestState: MetroStorageState get() = mutableState.value
     var failNextRefresh = false
 
     override suspend fun addCard(name: String, rawNumber: String): AppResult<MetroCard> {
@@ -137,13 +144,23 @@ private class FakeMetroRepository : MetroRepository {
         mutableState.value = mutableState.value.copy(autoRefreshIntervalHours = hours)
     }
 
-    override suspend fun setLowTripsThreshold(threshold: Int) {
-        mutableState.value = mutableState.value.copy(lowTripsThreshold = threshold)
+    override suspend fun setLowTripsThresholds(thresholds: List<Int>) {
+        val normalized = thresholds.filter { it > 0 }.distinct().sortedDescending()
+        mutableState.value = mutableState.value.copy(
+            lowTripsThresholds = normalized,
+            lowTripsThreshold = normalized.maxOrNull() ?: 0,
+        )
     }
 
-    override suspend fun setLowDaysThreshold(days: Int) {
-        mutableState.value = mutableState.value.copy(lowDaysThreshold = days)
+    override suspend fun setLowDaysThresholds(days: List<Int>) {
+        val normalized = days.filter { it > 0 }.distinct().sortedDescending()
+        mutableState.value = mutableState.value.copy(
+            lowDaysThresholds = normalized,
+            lowDaysThreshold = normalized.maxOrNull() ?: 0,
+        )
     }
 
     override suspend fun markNotified(cardId: String, token: String) = Unit
+
+    override suspend fun clearNotified(cardId: String) = Unit
 }

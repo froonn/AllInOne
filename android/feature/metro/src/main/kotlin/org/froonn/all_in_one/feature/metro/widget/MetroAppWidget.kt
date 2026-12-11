@@ -39,6 +39,7 @@ import org.froonn.all_in_one.feature.metro.data.MetroWidgetUpdater
 import org.froonn.all_in_one.feature.metro.model.MetroCard
 import org.froonn.all_in_one.feature.metro.model.MetroCardAlert
 import org.froonn.all_in_one.feature.metro.model.MetroExpiryCalculator
+import org.froonn.all_in_one.feature.metro.model.MetroStorageState
 import org.froonn.all_in_one.feature.metro.ui.MetroTimeFormatter
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -68,8 +69,10 @@ class MetroAppWidget : GlanceAppWidget(), KoinComponent {
             GlanceTheme {
                 MetroWidgetContent(
                     card = primaryCard,
-                    lowTripsThreshold = storageState?.lowTripsThreshold ?: 3,
-                    lowDaysThreshold = storageState?.lowDaysThreshold ?: 3,
+                    lowTripsThresholds = storageState?.effectiveTripThresholds
+                        ?: MetroStorageState.DEFAULT_TRIP_THRESHOLDS,
+                    lowDaysThresholds = storageState?.effectiveDayThresholds
+                        ?: MetroStorageState.DEFAULT_DAY_THRESHOLDS,
                     launchIntent = launchIntent,
                 )
             }
@@ -80,8 +83,8 @@ class MetroAppWidget : GlanceAppWidget(), KoinComponent {
 @Composable
 private fun MetroWidgetContent(
     card: MetroCard?,
-    lowTripsThreshold: Int,
-    lowDaysThreshold: Int,
+    lowTripsThresholds: List<Int>,
+    lowDaysThresholds: List<Int>,
     launchIntent: Intent?,
 ) {
     val context = LocalContext.current
@@ -148,8 +151,8 @@ private fun MetroWidgetContent(
 
         val alert = MetroExpiryCalculator.evaluateAlert(
             cache = cache,
-            lowTripsThreshold = lowTripsThreshold,
-            lowDaysThreshold = lowDaysThreshold,
+            lowTripsThresholds = lowTripsThresholds,
+            lowDaysThresholds = lowDaysThresholds,
         )
         val isAlert = alert !is MetroCardAlert.None
         Text(

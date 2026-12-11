@@ -13,6 +13,7 @@ import org.froonn.all_in_one.core.common.AppResult
 import org.froonn.all_in_one.feature.metro.data.MetroRepository
 import org.froonn.all_in_one.feature.metro.model.MetroCard
 import org.froonn.all_in_one.feature.metro.model.MetroLanguage
+import org.froonn.all_in_one.feature.metro.model.MetroStorageState
 import org.froonn.all_in_one.feature.metro.work.MetroSyncScheduler
 
 data class CardEditorState(
@@ -26,8 +27,8 @@ data class MetroUiState(
     val cards: List<MetroCard> = emptyList(),
     val language: MetroLanguage = MetroLanguage.RU,
     val autoRefreshIntervalHours: Int = 6,
-    val lowTripsThreshold: Int = 3,
-    val lowDaysThreshold: Int = 3,
+    val lowTripsThresholds: List<Int> = MetroStorageState.DEFAULT_TRIP_THRESHOLDS,
+    val lowDaysThresholds: List<Int> = MetroStorageState.DEFAULT_DAY_THRESHOLDS,
     val refreshingCardIds: Set<String> = emptySet(),
     val errorBanner: String? = null,
     val editor: CardEditorState? = null,
@@ -50,8 +51,8 @@ class MetroViewModel(
             cards = storage.cards,
             language = storage.language,
             autoRefreshIntervalHours = storage.autoRefreshIntervalHours,
-            lowTripsThreshold = storage.lowTripsThreshold,
-            lowDaysThreshold = storage.lowDaysThreshold,
+            lowTripsThresholds = storage.effectiveTripThresholds,
+            lowDaysThresholds = storage.effectiveDayThresholds,
             refreshingCardIds = transient.refreshingCardIds,
             errorBanner = transient.errorBanner,
             editor = transient.editor,
@@ -161,15 +162,39 @@ class MetroViewModel(
         }
     }
 
-    fun setLowTripsThreshold(threshold: Int) {
+    fun toggleLowTripsThreshold(threshold: Int) {
         viewModelScope.launch {
-            repository.setLowTripsThreshold(threshold)
+            val current = uiState.value.lowTripsThresholds
+            val next = if (threshold in current) {
+                current - threshold
+            } else {
+                current + threshold
+            }
+            repository.setLowTripsThresholds(next)
         }
     }
 
-    fun setLowDaysThreshold(days: Int) {
+    fun clearLowTripsThresholds() {
         viewModelScope.launch {
-            repository.setLowDaysThreshold(days)
+            repository.setLowTripsThresholds(emptyList())
+        }
+    }
+
+    fun toggleLowDaysThreshold(days: Int) {
+        viewModelScope.launch {
+            val current = uiState.value.lowDaysThresholds
+            val next = if (days in current) {
+                current - days
+            } else {
+                current + days
+            }
+            repository.setLowDaysThresholds(next)
+        }
+    }
+
+    fun clearLowDaysThresholds() {
+        viewModelScope.launch {
+            repository.setLowDaysThresholds(emptyList())
         }
     }
 

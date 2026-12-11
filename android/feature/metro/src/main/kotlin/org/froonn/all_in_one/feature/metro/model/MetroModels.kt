@@ -34,10 +34,34 @@ data class MetroStorageState(
     val cards: List<MetroCard> = emptyList(),
     val language: MetroLanguage = MetroLanguage.RU,
     val autoRefreshIntervalHours: Int = 6,
-    val lowTripsThreshold: Int = 3,
-    val lowDaysThreshold: Int = 3,
+    // Legacy single-threshold fields kept nullable for seamless migration of existing DataStore JSON
+    val lowTripsThreshold: Int? = null,
+    val lowDaysThreshold: Int? = null,
+    val lowTripsThresholds: List<Int>? = null,
+    val lowDaysThresholds: List<Int>? = null,
     val lastNotifiedTokens: Map<String, String> = emptyMap(),
-)
+) {
+    /** Active trip thresholds sorted descending (e.g. [5, 1]). Empty means trip alerts are off. */
+    val effectiveTripThresholds: List<Int>
+        get() = when {
+            lowTripsThresholds != null -> lowTripsThresholds.filter { it > 0 }.distinct().sortedDescending()
+            lowTripsThreshold != null -> if (lowTripsThreshold > 0) listOf(lowTripsThreshold) else emptyList()
+            else -> DEFAULT_TRIP_THRESHOLDS
+        }
+
+    /** Active day thresholds sorted descending (e.g. [3, 1]). Empty means expiry-day alerts are off. */
+    val effectiveDayThresholds: List<Int>
+        get() = when {
+            lowDaysThresholds != null -> lowDaysThresholds.filter { it > 0 }.distinct().sortedDescending()
+            lowDaysThreshold != null -> if (lowDaysThreshold > 0) listOf(lowDaysThreshold) else emptyList()
+            else -> DEFAULT_DAY_THRESHOLDS
+        }
+
+    companion object {
+        val DEFAULT_TRIP_THRESHOLDS = listOf(5, 1)
+        val DEFAULT_DAY_THRESHOLDS = listOf(3, 1)
+    }
+}
 
 data class ParsedMetroResponse(
     val rawSummary: String,
@@ -50,8 +74,17 @@ data class ParsedMetroResponse(
 sealed interface MetroCardAlert {
     data object None : MetroCardAlert
     data class Expired(val validUntil: String) : MetroCardAlert
-    data class LowTrips(val remainingTrips: Int, val validUntil: String?) : MetroCardAlert
-    data class ExpiringSoon(val daysLeft: Int, val validUntil: String) : MetroCardAlert
+    data class LowTrips(
+        val remainingTrips: Int,
+        val validUntil: String?,
+        val triggeredThreshold: Int = remainingTrips,
+    ) : MetroCardAlert
+
+    data class ExpiringSoon(
+        val daysLeft: Int,
+        val validUntil: String,
+        val triggeredThreshold: Int = daysLeft,
+    ) : MetroCardAlert
 }
 
 object MetroExpiryCalculator {
@@ -71,10 +104,18 @@ object MetroExpiryCalculator {
         return ChronoUnit.DAYS.between(today, expiry).toInt()
     }
 
+    /**
+     * Evaluates the most urgent alert for [cache] against multiple configurable thresholds.
+     *
+     * When multiple thresholds are enabled (e.g. `[5, 1]` trips), [MetroCardAlert.LowTrips.triggeredThreshold]
+     * is the lowest threshold that is still `>= remainingTrips`:
+     * - `5..2` trips -> `triggeredThreshold = 5` (one notification at the 5-trip milestone)
+     * - `1..0` trips -> `triggeredThreshold = 1` (a second notification at the 1-trip milestone)
+     */
     fun evaluateAlert(
         cache: MetroCardCache?,
-        lowTripsThreshold: Int,
-        lowDaysThreshold: Int,
+        lowTripsThresholds: Collection<Int>,
+        lowDaysThresholds: Collection<Int>,
         today: LocalDate = LocalDate.now(),
     ): MetroCardAlert {
         if (cache == null || !cache.cardFound) return MetroCardAlert.None
@@ -87,15 +128,60 @@ object MetroExpiryCalculator {
         }
 
         val trips = cache.remainingTrips
-        if (trips != null && lowTripsThreshold > 0 && trips <= lowTripsThreshold) {
-            return MetroCardAlert.LowTrips(remainingTrips = trips, validUntil = validUntil)
+        if (trips != null) {
+            val triggeredTripThreshold = lowTripsThresholds
+                .asSequence()
+                .filter { it > 0 && trips <= it }
+                .minOrNull()
+            if (triggeredTripThreshold != null) {
+                return MetroCardAlert.LowTrips(
+                    remainingTrips = trips,
+                    validUntil = validUntil,
+                    triggeredThreshold = triggeredTripThreshold,
+                )
+            }
         }
 
-        if (daysLeft != null && lowDaysThreshold > 0 && daysLeft <= lowDaysThreshold && validUntil != null) {
-            return MetroCardAlert.ExpiringSoon(daysLeft = daysLeft, validUntil = validUntil)
+        if (daysLeft != null && validUntil != null) {
+            val triggeredDayThreshold = lowDaysThresholds
+                .asSequence()
+                .filter { it > 0 && daysLeft <= it }
+                .minOrNull()
+            if (triggeredDayThreshold != null) {
+                return MetroCardAlert.ExpiringSoon(
+                    daysLeft = daysLeft,
+                    validUntil = validUntil,
+                    triggeredThreshold = triggeredDayThreshold,
+                )
+            }
         }
 
         return MetroCardAlert.None
+    }
+
+    /** Convenience overload for single-threshold callers. */
+    fun evaluateAlert(
+        cache: MetroCardCache?,
+        lowTripsThreshold: Int,
+        lowDaysThreshold: Int,
+        today: LocalDate = LocalDate.now(),
+    ): MetroCardAlert = evaluateAlert(
+        cache = cache,
+        lowTripsThresholds = if (lowTripsThreshold > 0) listOf(lowTripsThreshold) else emptyList(),
+        lowDaysThresholds = if (lowDaysThreshold > 0) listOf(lowDaysThreshold) else emptyList(),
+        today = today,
+    )
+
+    /**
+     * Produces a stable notification deduplication token keyed by the crossed milestone threshold
+     * (not the raw remaining count), so each selected threshold notifies once without spamming
+     * intermediate counts.
+     */
+    fun notificationToken(alert: MetroCardAlert): String? = when (alert) {
+        MetroCardAlert.None -> null
+        is MetroCardAlert.LowTrips -> "trips_t${alert.triggeredThreshold}_${alert.validUntil.orEmpty()}"
+        is MetroCardAlert.ExpiringSoon -> "days_t${alert.triggeredThreshold}_${alert.validUntil}"
+        is MetroCardAlert.Expired -> "expired_${alert.validUntil}"
     }
 }
 

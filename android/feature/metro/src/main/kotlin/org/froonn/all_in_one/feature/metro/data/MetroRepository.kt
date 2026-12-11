@@ -36,9 +36,10 @@ interface MetroRepository {
     suspend fun refreshAllCards(): AppResult<Unit>
     suspend fun setLanguage(language: MetroLanguage)
     suspend fun setAutoRefreshIntervalHours(hours: Int)
-    suspend fun setLowTripsThreshold(threshold: Int)
-    suspend fun setLowDaysThreshold(days: Int)
+    suspend fun setLowTripsThresholds(thresholds: List<Int>)
+    suspend fun setLowDaysThresholds(days: List<Int>)
     suspend fun markNotified(cardId: String, token: String)
+    suspend fun clearNotified(cardId: String)
 }
 
 private val Context.metroDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -189,17 +190,39 @@ class DataStoreMetroRepository(
         updateState { it.copy(autoRefreshIntervalHours = hours.coerceAtLeast(0)) }
     }
 
-    override suspend fun setLowTripsThreshold(threshold: Int) {
-        updateState { it.copy(lowTripsThreshold = threshold.coerceAtLeast(0)) }
+    override suspend fun setLowTripsThresholds(thresholds: List<Int>) {
+        val normalized = thresholds.filter { it > 0 }.distinct().sortedDescending()
+        updateState {
+            it.copy(
+                lowTripsThresholds = normalized,
+                lowTripsThreshold = normalized.maxOrNull() ?: 0,
+            )
+        }
     }
 
-    override suspend fun setLowDaysThreshold(days: Int) {
-        updateState { it.copy(lowDaysThreshold = days.coerceAtLeast(0)) }
+    override suspend fun setLowDaysThresholds(days: List<Int>) {
+        val normalized = days.filter { it > 0 }.distinct().sortedDescending()
+        updateState {
+            it.copy(
+                lowDaysThresholds = normalized,
+                lowDaysThreshold = normalized.maxOrNull() ?: 0,
+            )
+        }
     }
 
     override suspend fun markNotified(cardId: String, token: String) {
         updateState { current ->
             current.copy(lastNotifiedTokens = current.lastNotifiedTokens + (cardId to token))
+        }
+    }
+
+    override suspend fun clearNotified(cardId: String) {
+        updateState { current ->
+            if (cardId !in current.lastNotifiedTokens) {
+                current
+            } else {
+                current.copy(lastNotifiedTokens = current.lastNotifiedTokens - cardId)
+            }
         }
     }
 

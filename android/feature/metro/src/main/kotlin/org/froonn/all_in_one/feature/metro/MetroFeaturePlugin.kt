@@ -133,8 +133,8 @@ private fun MetroStorageState.toHubSummary(isBusy: Boolean): HubCardSummary {
 
     val alert = MetroExpiryCalculator.evaluateAlert(
         cache = cache,
-        lowTripsThreshold = lowTripsThreshold,
-        lowDaysThreshold = lowDaysThreshold,
+        lowTripsThresholds = effectiveTripThresholds,
+        lowDaysThresholds = effectiveDayThresholds,
     )
     val tone = when (alert) {
         is MetroCardAlert.Expired -> StatusTone.ERROR

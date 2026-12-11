@@ -40,6 +40,7 @@
     <string name="metro_auto_refresh_label">Фонавае аўтаабнаўленне</string>
     <string name="metro_low_threshold_label">Напамінаць пры астатку паездак</string>
     <string name="metro_low_days_label">Напамінаць да заканчэння тэрміну</string>
+    <string name="metro_multi_threshold_hint">Можна выбраць некалькі — паведамім на кожным парозе</string>
     <string name="metro_option_off">Выкл</string>
     <string name="metro_option_hours">%1$d гадз</string>
     <string name="metro_option_lte">≤ %1$d</string>

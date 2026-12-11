@@ -78,5 +78,18 @@ class DataStoreMetroRepositoryTest {
         assertNotNull(storedCard.cache)
         assertEquals(12, storedCard.cache?.remainingTrips)
         assertEquals("20.01.2027", storedCard.cache?.validUntil)
+
+        // Multi-threshold persistence & notification token reset
+        repository.setLowTripsThresholds(listOf(1, 5, 5))
+        repository.setLowDaysThresholds(listOf(7, 1))
+        repository.markNotified(cardId, "trips_t5_20.01.2027")
+        var updated = repository.state.first()
+        assertEquals(listOf(5, 1), updated.effectiveTripThresholds)
+        assertEquals(listOf(7, 1), updated.effectiveDayThresholds)
+        assertEquals("trips_t5_20.01.2027", updated.lastNotifiedTokens[cardId])
+
+        repository.clearNotified(cardId)
+        updated = repository.state.first()
+        assertTrue(cardId !in updated.lastNotifiedTokens)
     }
 }

@@ -124,8 +124,8 @@ fun MetroScreen(
                             val card = state.cards[page]
                             TransitCardView(
                                 card = card,
-                                lowTripsThreshold = state.lowTripsThreshold,
-                                lowDaysThreshold = state.lowDaysThreshold,
+                                lowTripsThresholds = state.lowTripsThresholds,
+                                lowDaysThresholds = state.lowDaysThresholds,
                                 isRefreshing = card.id in state.refreshingCardIds,
                                 onRefresh = { viewModel.refreshCard(card.id) },
                                 onEdit = { viewModel.openEditCardSheet(card) },
@@ -256,21 +256,26 @@ fun MetroScreen(
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Text(
+                            text = stringResource(R.string.metro_multi_threshold_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            val thresholds = listOf(0, 2, 3, 5)
+                            FilterChip(
+                                selected = state.lowTripsThresholds.isEmpty(),
+                                onClick = viewModel::clearLowTripsThresholds,
+                                label = { Text(stringResource(R.string.metro_option_off)) },
+                            )
+                            val thresholds = listOf(1, 2, 3, 5, 10)
                             thresholds.forEach { threshold ->
-                                val label = if (threshold == 0) {
-                                    stringResource(R.string.metro_option_off)
-                                } else {
-                                    stringResource(R.string.metro_option_lte, threshold)
-                                }
                                 FilterChip(
-                                    selected = state.lowTripsThreshold == threshold,
-                                    onClick = { viewModel.setLowTripsThreshold(threshold) },
-                                    label = { Text(label) },
+                                    selected = threshold in state.lowTripsThresholds,
+                                    onClick = { viewModel.toggleLowTripsThreshold(threshold) },
+                                    label = { Text(stringResource(R.string.metro_option_lte, threshold)) },
                                 )
                             }
                         }
@@ -287,21 +292,26 @@ fun MetroScreen(
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Text(
+                            text = stringResource(R.string.metro_multi_threshold_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            val dayThresholds = listOf(0, 1, 3, 5, 7)
+                            FilterChip(
+                                selected = state.lowDaysThresholds.isEmpty(),
+                                onClick = viewModel::clearLowDaysThresholds,
+                                label = { Text(stringResource(R.string.metro_option_off)) },
+                            )
+                            val dayThresholds = listOf(1, 3, 5, 7, 14)
                             dayThresholds.forEach { days ->
-                                val label = if (days == 0) {
-                                    stringResource(R.string.metro_option_off)
-                                } else {
-                                    stringResource(R.string.metro_option_days_lte, days)
-                                }
                                 FilterChip(
-                                    selected = state.lowDaysThreshold == days,
-                                    onClick = { viewModel.setLowDaysThreshold(days) },
-                                    label = { Text(label) },
+                                    selected = days in state.lowDaysThresholds,
+                                    onClick = { viewModel.toggleLowDaysThreshold(days) },
+                                    label = { Text(stringResource(R.string.metro_option_days_lte, days)) },
                                 )
                             }
                         }
@@ -326,8 +336,8 @@ fun MetroScreen(
 @Composable
 private fun TransitCardView(
     card: MetroCard,
-    lowTripsThreshold: Int,
-    lowDaysThreshold: Int,
+    lowTripsThresholds: List<Int>,
+    lowDaysThresholds: List<Int>,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
@@ -338,8 +348,8 @@ private fun TransitCardView(
     val cache = card.cache
     val alert = MetroExpiryCalculator.evaluateAlert(
         cache = cache,
-        lowTripsThreshold = lowTripsThreshold,
-        lowDaysThreshold = lowDaysThreshold,
+        lowTripsThresholds = lowTripsThresholds,
+        lowDaysThresholds = lowDaysThresholds,
     )
 
     val (statusLabel, statusTone) = when {

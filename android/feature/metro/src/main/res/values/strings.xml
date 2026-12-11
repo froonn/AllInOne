@@ -40,6 +40,7 @@
     <string name="metro_auto_refresh_label">Background auto-refresh</string>
     <string name="metro_low_threshold_label">Remind when trips left</string>
     <string name="metro_low_days_label">Remind before expiry</string>
+    <string name="metro_multi_threshold_hint">Select multiple to get reminded at each threshold</string>
     <string name="metro_option_off">Off</string>
     <string name="metro_option_hours">%1$d h</string>
     <string name="metro_option_lte">≤ %1$d</string>
