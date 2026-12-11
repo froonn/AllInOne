@@ -11,8 +11,10 @@ object OtpCodeExtractor {
 
     private const val OWN_PACKAGE = "org.froonn.all_in_one"
 
+    // Use explicit Unicode classes (\p{L}\p{N}) instead of (?U): Android's ICU regex engine
+    // rejects inline (?U) with PatternSyntaxException, while JVM's \b/\w are ASCII-only without it.
     private val contextKeywordsRegex = Regex(
-        """(?iuU)\b(код\w*|code|otp|парол\w*|пацвярдж\w*|подтвержд\w*|verif\w*|passcode|pin|пин|2fa|auth\w*|security|одноразов\w*|аднаразов\w*|вход\w*|уваход\w*|token|секретн\w*|login|sign[\s-]?in|списан\w*|оплат\w*|аплат\w*|confirmation|confirm)\b""",
+        """(?iu)(?<![\p{L}\p{N}_])(код[\p{L}\p{N}_]*|code|otp|парол[\p{L}\p{N}_]*|пацвярдж[\p{L}\p{N}_]*|подтвержд[\p{L}\p{N}_]*|verif[\p{L}\p{N}_]*|passcode|pin|пин|2fa|auth[\p{L}\p{N}_]*|security|одноразов[\p{L}\p{N}_]*|аднаразов[\p{L}\p{N}_]*|вход[\p{L}\p{N}_]*|уваход[\p{L}\p{N}_]*|token|секретн[\p{L}\p{N}_]*|login|sign[\s-]?in|списан[\p{L}\p{N}_]*|оплат[\p{L}\p{N}_]*|аплат[\p{L}\p{N}_]*|confirmation|confirm)(?![\p{L}\p{N}_])""",
     )
 
     // Strip non-OTP numeric patterns before scanning for the verification code
@@ -24,10 +26,10 @@ object OtpCodeExtractor {
         // Phone numbers: +375 29 123-45-67, +48 123 456 789
         Regex("""\+\d[\d\s()-]{6,18}\d"""),
         // Currency amounts: 120.50 BYN, 50 USD, 100 EUR, 250 PLN, $100, €50
-        Regex("""(?iuU)\b\d+(?:[.,]\d{1,2})?\s*(?:byn|usd|eur|pln|руб\.?|р\.|br|\$|€|zł)\b"""),
-        Regex("""(?iuU)(?:\$|€)\s*\d+(?:[.,]\d{1,2})?"""),
+        Regex("""(?iu)(?<![\p{L}\p{N}_])\d+(?:[.,]\d{1,2})?\s*(?:byn|usd|eur|pln|руб\.?|р\.|br|\$|€|zł)(?![\p{L}\p{N}_])"""),
+        Regex("""(?iu)(?:\$|€)\s*\d+(?:[.,]\d{1,2})?"""),
         // Masked card tails: *1234, **1234, **** 1234, карта 1234
-        Regex("""(?iuU)(?:\*{1,4}\s*|карт[ауые]\s*\*?\s*|card\s*\*?\s*)\d{4}\b"""),
+        Regex("""(?iu)(?:\*{1,4}\s*|карт[ауые]\s*\*?\s*|card\s*\*?\s*)\d{4}(?![\p{L}\p{N}_])"""),
     )
 
     // Matches 4-8 digits, optionally split in half with a dash or single space (e.g. 482-910 or 482 910)

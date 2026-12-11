@@ -78,6 +78,7 @@ class AllInOneNotificationListenerService : NotificationListenerService(), KoinC
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
+        if (sbn.packageName == packageName) return
         val notification = sbn.notification ?: return
         val extras = notification.extras
 
