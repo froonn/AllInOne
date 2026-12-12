@@ -186,7 +186,13 @@ class AllInOneDaemon:
         self._device = self._repository.load_device()
         if self._device is None:
             self._route_manager = None
-            LOGGER.info("No paired device configured yet; waiting for `allinone pair`")
+            if self._repository.load_config() is not None:
+                LOGGER.warning(
+                    "Paired config found, but credentials are not yet readable from Keyring "
+                    "(likely locked at boot); will retry automatically"
+                )
+            else:
+                LOGGER.info("No paired device configured yet; waiting for `allinone pair`")
             return
 
         ws_holder: list[BridgeWsClient] = []
@@ -290,16 +296,24 @@ class AllInOneDaemon:
 
     async def _monitor_loop(self) -> None:
         while not self._stop_event.is_set():
+            wait_timeout = self._refresh_interval
             if self._route_manager is not None:
                 try:
                     await self._route_manager.select_best_route()
                 except Exception as exc:
                     LOGGER.debug("Periodic route check failed: %s", exc)
+            elif self._device is None and self._repository.load_config() is not None:
+                # Config exists but Keyring was locked during early startup — retry loading secrets.
+                if self._repository.load_device() is not None:
+                    LOGGER.info("Keyring unlocked; loading paired device automatically")
+                    await self._reload_device_state()
+                else:
+                    wait_timeout = min(self._refresh_interval, 3.0)
             self._wake_event.clear()
             try:
                 await asyncio.wait_for(
                     self._wake_event.wait(),
-                    timeout=self._refresh_interval,
+                    timeout=wait_timeout,
                 )
             except asyncio.TimeoutError:
                 pass
@@ -519,6 +533,8 @@ class AllInOneDaemon:
         raise ValueError(f"Unknown RPC method: {method}")
 
     async def _build_status_response(self, *, refresh: bool = False) -> dict[str, Any]:
+        if self._device is None and self._repository.load_config() is not None:
+            await self._reload_device_state()
         if self._device is None or self._route_manager is None:
             return {
                 "daemon_running": True,

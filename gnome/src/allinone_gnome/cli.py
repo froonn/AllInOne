@@ -572,7 +572,8 @@ def install_service_cmd(no_start: bool) -> None:
     unit_content = (
         "[Unit]\n"
         "Description=AllInOne Android Bridge Companion Daemon\n"
-        "After=network-online.target graphical-session.target\n"
+        "PartOf=graphical-session.target\n"
+        "After=graphical-session.target network-online.target\n"
         "Wants=network-online.target\n"
         "\n"
         "[Service]\n"
@@ -583,15 +584,26 @@ def install_service_cmd(no_start: bool) -> None:
         "RestartSec=3\n"
         "\n"
         "[Install]\n"
-        "WantedBy=default.target\n"
+        "WantedBy=graphical-session.target\n"
     )
     unit_path.write_text(unit_content, encoding="utf-8")
     click.echo(f"Wrote {unit_path}")
 
     if not no_start and shutil.which("systemctl"):
+        # Disable first so legacy default.target.wants symlinks are cleanly migrated.
+        subprocess.run(
+            ["systemctl", "--user", "disable", "allinone-daemon.service"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
         subprocess.run(
-            ["systemctl", "--user", "enable", "--now", "allinone-daemon.service"],
+            ["systemctl", "--user", "enable", "allinone-daemon.service"],
+            check=False,
+        )
+        subprocess.run(
+            ["systemctl", "--user", "restart", "allinone-daemon.service"],
             check=False,
         )
         click.echo("Enabled and started allinone-daemon.service")

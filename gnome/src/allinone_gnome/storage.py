@@ -170,6 +170,7 @@ class DeviceRepository:
     ) -> None:
         self.config_dir = config_dir or default_config_dir()
         self.config_path = self.config_dir / "config.json"
+        self._explicit_secret_store = secret_store is not None
         self._secret_store = secret_store or create_default_secret_store(self.config_dir)
 
     def save_pairing(
@@ -216,7 +217,29 @@ class DeviceRepository:
         config = self.load_config()
         if config is None:
             return None
-        secrets = self._secret_store.load_secrets()
+        try:
+            secrets = self._secret_store.load_secrets()
+        except Exception as exc:
+            LOGGER.warning("Secret store lookup failed (keyring may still be locked): %s", exc)
+            secrets = None
+
+        # If daemon booted before GNOME Keyring was ready and fell back to FileSecretStore,
+        # re-probe LibsecretStore once config.json is present without a local secrets.json.
+        if (
+            secrets is None
+            and not self._explicit_secret_store
+            and isinstance(self._secret_store, FileSecretStore)
+            and os.environ.get("ALLINONE_SECRET_BACKEND") != "file"
+        ):
+            try:
+                candidate = LibsecretStore()
+                secrets = candidate.load_secrets()
+                if secrets is not None:
+                    self._secret_store = candidate
+                    LOGGER.info("Recovered pairing credentials from GNOME Keyring")
+            except Exception as exc:
+                LOGGER.debug("GNOME Keyring still unavailable on retry: %s", exc)
+
         if secrets is None:
             return None
         return PairedDevice(config=config, secrets=secrets)

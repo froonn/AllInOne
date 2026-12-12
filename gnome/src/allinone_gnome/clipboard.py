@@ -11,6 +11,7 @@ import shutil
 import time
 from collections import deque
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Awaitable, Callable, Protocol
 
 from .desktop_notify import DesktopNotifier, GnomeDesktopNotifier
@@ -111,13 +112,35 @@ class WaylandClipboardAdapter:
         self._wl_copy = shutil.which("wl-copy")
         self._wl_paste = shutil.which("wl-paste")
 
+    def _detect_wayland_display(self) -> str | None:
+        explicit = os.environ.get("WAYLAND_DISPLAY")
+        if explicit:
+            return explicit
+        runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+        base = Path(runtime_dir)
+        if not base.is_dir():
+            return None
+        preferred = base / "wayland-0"
+        if preferred.exists():
+            return "wayland-0"
+        for candidate in sorted(base.glob("wayland-*")):
+            if not candidate.name.endswith(".lock"):
+                return candidate.name
+        return None
+
+    def _subprocess_env(self) -> dict[str, str] | None:
+        if os.environ.get("WAYLAND_DISPLAY"):
+            return None
+        detected = self._detect_wayland_display()
+        if not detected:
+            return None
+        env = dict(os.environ)
+        env["WAYLAND_DISPLAY"] = detected
+        return env
+
     @property
     def is_available(self) -> bool:
-        return bool(
-            self._wl_copy
-            and self._wl_paste
-            and (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("XDG_RUNTIME_DIR"))
-        )
+        return bool(self._wl_copy and self._wl_paste and self._detect_wayland_display())
 
     async def read_text(self) -> str | None:
         if not self._wl_paste:
@@ -129,6 +152,7 @@ class WaylandClipboardAdapter:
             "text/plain",
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
+            env=self._subprocess_env(),
         )
         try:
             stdout_b, _ = await asyncio.wait_for(proc.communicate(), timeout=2.0)
@@ -154,6 +178,7 @@ class WaylandClipboardAdapter:
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.DEVNULL,
+            env=self._subprocess_env(),
         )
         assert proc.stdin is not None
         proc.stdin.write(text.encode("utf-8"))
@@ -175,6 +200,7 @@ class WaylandClipboardAdapter:
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.DEVNULL,
+            env=self._subprocess_env(),
         )
         assert proc.stdin is not None
         proc.stdin.write(data)
@@ -190,7 +216,7 @@ class WaylandClipboardAdapter:
         on_change: Callable[[str], Awaitable[None]],
         stop_event: asyncio.Event,
     ) -> None:
-        if not self._wl_paste or not os.environ.get("WAYLAND_DISPLAY"):
+        if not self._wl_paste or not self._detect_wayland_display():
             LOGGER.info("Wayland display or wl-paste unavailable; clipboard auto-watch idle")
             await stop_event.wait()
             return
@@ -206,6 +232,7 @@ class WaylandClipboardAdapter:
                 "printf '\\0'",
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,
+                env=self._subprocess_env(),
             )
             assert proc.stdout is not None
             try:

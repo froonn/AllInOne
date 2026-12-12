@@ -11,7 +11,7 @@ from click.testing import CliRunner
 from allinone_gnome.cli import main as cli_main
 from allinone_gnome.daemon import AllInOneDaemon
 from allinone_gnome.ipc import DaemonIpcClient
-from allinone_gnome.models import PairingPayload, RouteCandidate, RouteKind
+from allinone_gnome.models import PairedSecrets, PairingPayload, RouteCandidate, RouteKind
 from allinone_gnome.mount import (
     cleanup_gvfs_symlink,
     ensure_symlink,
@@ -164,3 +164,73 @@ def test_cli_pair_status_unpair(tmp_path: Path, monkeypatch) -> None:
     unp = runner.invoke(cli_main, ["unpair"])
     assert unp.exit_code == 0, unp.output
     assert "cleared" in unp.output
+
+
+def test_daemon_recovers_when_keyring_unlocks_after_boot(tmp_path: Path) -> None:
+    """If Keyring is locked at daemon startup, daemon reloads automatically once unlocked."""
+
+    class LockedThenUnlockedSecretStore:
+        def __init__(self, secrets: PairedSecrets) -> None:
+            self._secrets = secrets
+            self.unlocked = False
+
+        def save_secrets(self, secrets: PairedSecrets) -> None:
+            self._secrets = secrets
+
+        def load_secrets(self) -> PairedSecrets | None:
+            return self._secrets if self.unlocked else None
+
+        def clear_secrets(self) -> None:
+            self.unlocked = False
+
+    async def _run() -> None:
+        cert = generate_ecdsa_self_signed_cert(tmp_path)
+        srv = MockBridgeServer(cert=cert, token="boot-secret")
+        port = await srv.start()
+        try:
+            store = LockedThenUnlockedSecretStore(
+                PairedSecrets(token="boot-secret", cert_sha256=cert.sha256_hex)
+            )
+            repo = DeviceRepository(config_dir=tmp_path / "cfg", secret_store=store)
+            repo.save_pairing(
+                PairingPayload(
+                    v=1,
+                    device="Galaxy S24",
+                    port=port,
+                    wg_ip=None,
+                    local_ips=[],
+                    token="boot-secret",
+                    cert_sha256=cert.sha256_hex,
+                ),
+                proxy_port=0,
+            )
+
+            # Simulate boot while keyring is still locked
+            sock = tmp_path / "run" / "daemon.sock"
+            daemon = AllInOneDaemon(
+                repository=repo,
+                discoverer=StubDiscoverer(
+                    usb=RouteCandidate(RouteKind.USB, "127.0.0.1", port, "adb:TEST")
+                ),
+                socket_path=sock,
+                refresh_interval_sec=0.1,
+                enable_ws=False,
+            )
+            await daemon.start()
+            try:
+                client = DaemonIpcClient(socket_path=sock)
+                st_locked = await client.call("status")
+                assert st_locked["paired"] is False
+
+                # Unlock keyring -> daemon recovers automatically via status or monitor loop
+                store.unlocked = True
+                st_unlocked = await client.call("status", {"refresh": True})
+                assert st_unlocked["paired"] is True
+                assert st_unlocked["proxy_running"] is True
+                assert st_unlocked["route"]["kind"] == "usb"
+            finally:
+                await daemon.stop()
+        finally:
+            await srv.stop()
+
+    asyncio.run(_run())
