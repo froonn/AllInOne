@@ -1,5 +1,6 @@
 package org.froonn.all_in_one.feature.bridge.service
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.IBinder
 import android.service.quicksettings.TileService
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.CoroutineScope
@@ -51,7 +53,10 @@ class BridgeForegroundService : Service(), KoinComponent {
 
             ACTION_RESTART -> {
                 val state = bridgeServer.connectionState.value
-                ensureForeground(port = state.port, peers = 0, webDavEnabled = state.webDavEnabled)
+                if (!ensureForeground(port = state.port, peers = 0, webDavEnabled = state.webDavEnabled)) {
+                    stopBridgeAndSelf()
+                    return START_NOT_STICKY
+                }
                 serviceScope.launch {
                     bridgeServer.stop()
                     startBridgeInternal()
@@ -60,7 +65,10 @@ class BridgeForegroundService : Service(), KoinComponent {
 
             else -> {
                 val state = bridgeServer.connectionState.value
-                ensureForeground(port = state.port, peers = 0, webDavEnabled = state.webDavEnabled)
+                if (!ensureForeground(port = state.port, peers = 0, webDavEnabled = state.webDavEnabled)) {
+                    stopBridgeAndSelf()
+                    return START_NOT_STICKY
+                }
                 serviceScope.launch {
                     startBridgeInternal()
                 }
@@ -124,6 +132,11 @@ class BridgeForegroundService : Service(), KoinComponent {
         stopSelf()
     }
 
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.w(TAG, "Foreground service timeout reached (startId=$startId, fgsType=$fgsType); stopping bridge")
+        stopBridgeAndSelf()
+    }
+
     override fun onDestroy() {
         nsdAdvertiser.unregister()
         bridgeServer.stop()
@@ -133,15 +146,24 @@ class BridgeForegroundService : Service(), KoinComponent {
         super.onDestroy()
     }
 
-    private fun ensureForeground(port: Int, peers: Int, webDavEnabled: Boolean) {
+    private fun ensureForeground(port: Int, peers: Int, webDavEnabled: Boolean): Boolean {
         ensureNotificationChannel()
         val notification = buildNotification(port, peers, webDavEnabled)
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            notification,
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-        )
+        return try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+            true
+        } catch (e: ForegroundServiceStartNotAllowedException) {
+            Log.w(TAG, "Unable to enter foreground for bridge service", e)
+            false
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Missing permission to enter foreground for bridge service", e)
+            false
+        }
     }
 
     private fun ensureNotificationChannel() {
@@ -234,6 +256,7 @@ class BridgeForegroundService : Service(), KoinComponent {
         const val ACTION_STOP = "org.froonn.all_in_one.bridge.STOP"
         const val ACTION_RESTART = "org.froonn.all_in_one.bridge.RESTART"
 
+        private const val TAG = "BridgeForegroundService"
         private const val CHANNEL_ID = "bridge_service"
         private const val NOTIFICATION_ID = 2001
 
