@@ -87,7 +87,7 @@
 2. **Анти-сон (`Keep Awake`):**
    - переключатель в поповере (на время сборок, загрузок и раздачи файлов) через `IOPMAssertionCreateWithName`.
 
-**Что осознанно остаётся во внешних приложениях** (см. [macos-setup.md](file:///home/froonn/Documents/Notes/macos-setup.md)): `Raycast` (лаунчер, буфер обмена, окна), `FineTune` (поприложенческий звук и EQ), `AltTab`, `Ice`, `Textream`, `Frame` (`66HEX/frame`). Лимит заряда батареи (`battery` / `AlDente`) не используется.
+**Что осознанно остаётся во внешних приложениях:** `Raycast` (лаунчер, буфер обмена, окна), `FineTune` (поприложенческий звук и EQ), `AltTab`, `Ice`, `Textream`, `Frame` (`66HEX/frame`). Лимит заряда батареи (`battery` / `AlDente`) не используется.
 
 ---
 

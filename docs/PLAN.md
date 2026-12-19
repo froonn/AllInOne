@@ -24,7 +24,7 @@
 
 ## 2. Этап 0 — Подготовка базового каркаса
 
-- [x] Инициализировать git-репозиторий в `/home/froonn/Projects/AllInOne` (монорепозиторий: `android/`, `gnome/`, `docs/`, позже `macos/`).
+- [x] Инициализировать git-репозиторий (монорепозиторий: `android/`, `gnome/`, `docs/`, позже `macos/`).
 - [x] Почистить `android/app/src/main/AndroidManifest.xml`:
   - убрать неиспользуемые разрешения локации (сейчас там ещё и опечатка `android.android.permission.ACCESS_FINE_LOCATION`);
   - добавить базовые разрешения: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` *(остальные разрешения — `MANAGE_EXTERNAL_STORAGE`, `ACCESS_NOTIFICATION_POLICY`, `NotificationListenerService` — добавляются в соответствующих модулях)*.
@@ -36,7 +36,7 @@
 
 ## 3. Модуль 1 — Проездной Минского метрополитена (`feature/metro`)
 
-*Быстрый и сразу полезный модуль — порт скрипта [check_card.py](file:///home/froonn/Projects/python_scripts/check_card.py) на чистый Kotlin.*
+*Быстрый и сразу полезный модуль — порт собственного Python-скрипта `check_card.py` на чистый Kotlin.*
 
 - [x] **Клиент `metropoliten.by`:**
   - `POST` на `https://metropoliten.by/local/components/vosko/application/templates/.default/ajax/application.php` с полями `FILTER[UF_NUMBER]=%<16 цифр>%` и `language=ru|by`;
